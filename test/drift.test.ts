@@ -62,6 +62,23 @@ test('a changed guide section, a new section, or a changed check line on the kit
   assert.equal(await run(fakeSite({ page: PAGE.replace('Use the Learn API.', 'Use Learn.') })), 1);
 });
 
+test('with the page\'s Markdown copy: a paragraph the page has and the snapshot lacks is a difference', async () => {
+  const md = '# One\n\n## Check it works\n\nRun `npm start`, open http://localhost:3000.\n\n### The reply\n\nAfter about 10 to 20 seconds the reply appears.\n\nAn extra paragraph.\n\n## Next\n';
+  const site = fakeSite();
+  const get = site.get;
+  site.get = async (path: string) => (path === '/build/1.md' ? md : get(path));
+  const pageCheck = {
+    markdownCopy: (page: string) => page.replace(/\/$/, '') + '.md',
+    fromMarkdown: (text: string) => '# One: what you should see\n\n' + /## Check it works\n([\s\S]*?)\n## /.exec(text)![1].replace(/^### /gm, '## ').trim() + '\n',
+  };
+  const check = '# One: what you should see\n\nRun `npm start`, open http://localhost:3000.\n\n## The reply\n\nAfter about 10 to 20 seconds the reply appears.\n';
+  const run2 = (snapshotPath: string) => driftCheck({ label: 'test', snapshotPath, site, manifest: [{ id: 'one', page: '/build/1/' }], kitsIndex: '/build/', kitLink: /<a class="lb-step" href="(\/build\/[^"]+\/)"/g, starterPublic: 'x', pageCheck });
+  const kit = (c: string) => snapshotFile({ kits: [{ id: 'one', state: 'verified', page: 'https://example.test/build/1/', prompt: PROMPT, check: c }] });
+  assert.equal(await run2(kit(check)), 1);
+  site.get = async (path: string) => (path === '/build/1.md' ? md : path === '/build/1/' ? PAGE + '<p>An extra paragraph.</p>' : get(path));
+  assert.equal(await run2(kit(check + '\nAn extra paragraph.\n')), 0);
+});
+
 test('a kit the site publishes but the snapshot calls coming soon, or one the manifest does not know: exit 1', async () => {
   const held = snapshotFile({ kits: [{ id: 'one', state: 'coming_soon', page: 'https://example.test/build/1/', prompt: '', check: '' }] });
   assert.equal(await run(fakeSite(), held, [{ id: 'one', page: '/build/1/', hold: 'held' } as { id: string; page: string }]), 1);

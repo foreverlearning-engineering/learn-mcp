@@ -19,7 +19,7 @@ import { existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { siteReader, pagePrompts, STARTER_PUBLIC } from './site.mjs';
+import { siteReader, pagePrompts, kitCheckFromMarkdown, STARTER_PUBLIC } from './site.mjs';
 import { checkClaims, pageWords } from './drift-core.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -73,10 +73,14 @@ async function readKits() {
     const folder = join(KITS, k.id);
     const plain = await readFile(join(folder, 'PROMPT_PLAIN.md'), 'utf8');
     const guide = await readFile(join(folder, 'GUIDE.md'), 'utf8');
-    const check = (await readFile(join(folder, 'CHECK.md'), 'utf8')).replace(/\r\n/g, '\n');
     const prompt = promptBlock(plain);
     const where = whereToRun(plain);
     const title = (/^# (.+)$/m.exec(guide)?.[1] ?? k.id).trim();
+    // The check as the page publishes it (GUIDE.md's "Check it works", which carries the wait and the
+    // math-rendering paragraphs too); CHECK.md only when the guide has no such section.
+    const fromGuide = kitCheckFromMarkdown(guide, title);
+    if (!fromGuide) warnings.push(k.id + ': GUIDE.md has no "## Check it works" section; the check comes from CHECK.md');
+    const check = fromGuide ?? (await readFile(join(folder, 'CHECK.md'), 'utf8')).replace(/\r\n/g, '\n');
     const byline = (/^\*\*Build with Learn[^\n]*$/m.exec(guide)?.[0] ?? '').replace(/\*\*/g, '').trim();
     const what = (/\*\*What you'll build\.\*\*\s*([^\n]+)/.exec(guide)?.[1] ?? '').trim();
     const row = status.split('\n').find((line) => line.includes('`' + k.id + '`') && line.trim().startsWith('|'));

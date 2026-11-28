@@ -32,6 +32,19 @@ export function pagePrompts(html) {
   return [...html.matchAll(/<pre[^>]*><code[^>]*>([\s\S]*?)<\/code><\/pre>/g)].map((m) => decode(m[1].replace(/<[^>]+>/g, '')).replace(/\r\n/g, '\n'));
 }
 
+// A kit's "what you should see" text as its page publishes it: the "## Check it works" section of the
+// kit's Markdown (the kits record's GUIDE.md, which the developer site renders and serves as <page>.md),
+// in the CHECK.md shape the server has always served: an H1 "<title>: what you should see", then the
+// section's ### headings as ##. Returns null when the Markdown has no such section.
+export function kitCheckFromMarkdown(md, title) {
+  const text = md.replace(/\r\n/g, '\n');
+  const m = /^## Check it works[^\n]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(text);
+  if (!m) return null;
+  return '# ' + title + ': what you should see\n\n' + m[1].replace(/^### /gm, '## ').trim() + '\n';
+}
+// The address of a kit page's Markdown copy: /build/3/ -> /build/3.md
+export const markdownCopy = (page) => page.replace(/\/$/, '') + '.md';
+
 export function siteReader({ docs, pub, guideUrl = '/docs/learn/', guideFormat = 'html', ua }) {
   const DOCS = docs.replace(/\/+$/, '');
   const PUBLIC = pub.replace(/\/+$/, '');

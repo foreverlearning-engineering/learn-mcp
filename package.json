@@ -1,6 +1,6 @@
 {
   "name": "@foreverlearning/learn-mcp",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "The Learn API for coding assistants: its guide, contract and verified Build with Learn kits, and a capped test turn with your own key.",
   "mcpName": "ai.foreverlearning/learn",
   "license": "MIT",

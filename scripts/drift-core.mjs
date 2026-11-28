@@ -42,6 +42,9 @@ export function checkClaims(check) {
   return out;
 }
 
+// A check text as its lines, for an exact comparison that ignores the title line, heading depth and blank lines.
+const checkLines = (t) => t.replace(/\r\n/g, '\n').replace(/^# [^\n]*\n/, '').split('\n').map((l) => l.replace(/^#{2,6} /, '## ').trimEnd()).filter((l) => l.trim()).join('\n');
+
 function firstDifference(a, b) {
   const la = String(a ?? '').split('\n'), lb = String(b ?? '').split('\n');
   for (let i = 0; i < Math.max(la.length, lb.length); i++) {
@@ -71,6 +74,8 @@ class Offline extends Error {}
  * @param {string} o.kitsIndex         the kits index page, e.g. /build/
  * @param {RegExp} o.kitLink           matches each linked kit page on the index (group 1: its path)
  * @param {string} o.starterPublic     the starter repository's public address
+ * @param {object} [o.pageCheck]       { markdownCopy(page), fromMarkdown(md, snapshotKit) }: each kit page's
+ *                                     Markdown copy and its "what you should see" section (null if none)
  * @param {string} [o.jsonOut]         write the full result here
  */
 export async function driftCheck(o) {
@@ -136,6 +141,15 @@ export async function driftCheck(o) {
       if (!pagePrompts(html).some((block) => block.trim() === s.prompt.trim())) differ('kits', k.id, { problem: 'the page no longer carries the snapshot\'s prompt word for word' });
       const page = pageWords(html);
       for (const claim of checkClaims(s.check ?? '')) if (!page.includes(claim)) differ('kits', k.id, { problem: 'a "what you should see" line in the snapshot is not on the page', snapshot: claim.slice(0, 300) });
+      // Both ways, when the page has a Markdown copy: the page's check section, line for line, so a
+      // paragraph the page has and the snapshot lacks is caught too.
+      if (o.pageCheck) {
+        let md;
+        try { md = await get(o.pageCheck.markdownCopy(k.page)); } catch (error) { if (error instanceof Offline) throw error; differ('kits', k.id, { problem: 'its Markdown copy: ' + error.message }); continue; }
+        const expected = o.pageCheck.fromMarkdown(md, s);
+        if (expected === null) differ('kits', k.id, { problem: 'the page\'s Markdown copy has no "what you should see" section' });
+        else if (checkLines(expected) !== checkLines(s.check ?? '')) differ('kits', k.id, { problem: 'the "what you should see" text differs from the page\'s Markdown copy', ...firstDifference(checkLines(s.check ?? ''), checkLines(expected)) });
+      }
     }
     for (const s of snapshot.kits) if (!o.manifest.some((k) => k.id === s.id)) differ('kits', s.id, { problem: 'in the snapshot, no longer in the kits manifest (re-snapshot)' });
 

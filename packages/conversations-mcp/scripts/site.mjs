@@ -33,6 +33,19 @@ export function pagePrompts(html) {
   return [...html.matchAll(/<pre[^>]*><code[^>]*>([\s\S]*?)<\/code><\/pre>/g)].map((m) => decode(m[1].replace(/<[^>]+>/g, '')).replace(/\r\n/g, '\n'));
 }
 
+// A kit's "what you should see" text as its page's Markdown copy publishes it: the section headed
+// "## <title>: what you should see", up to the next ## heading. Returns null when there is none.
+export function kitCheckFromMarkdown(md, title) {
+  const text = md.replace(/\r\n/g, '\n');
+  const start = text.indexOf('\n## ' + title + ': what you should see\n');
+  if (start < 0) return null;
+  const body = text.slice(text.indexOf('\n', start + 1) + 1);
+  const end = body.search(/^## /m);
+  return '# ' + title + ': what you should see\n\n' + (end < 0 ? body : body.slice(0, end)).replace(/^### /gm, '## ').trim() + '\n';
+}
+// The address of a kit page's Markdown copy: /build/conversations/1/ -> /build/conversations/1.md
+export const markdownCopy = (page) => page.replace(/\/$/, '') + '.md';
+
 export function siteReader({ docs, pub, guideUrl = '/docs/conversation-practice/', ua }) {
   const DOCS = docs.replace(/\/+$/, '');
   const PUBLIC = pub.replace(/\/+$/, '');
