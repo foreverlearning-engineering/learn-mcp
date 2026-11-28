@@ -46,6 +46,8 @@ The docs tools cost nothing. A test turn is a real turn. On a test assignment it
 
 The docs are bundled as a dated snapshot (`snapshot/conversations-docs.json`), read from https://developers.foreverlearning.ai. A kit is included only when it is verified on the release developers use and its page carries the same prompt word for word.
 
+For maintainers: `npm run drift` (`scripts/drift-check.mjs`) compares the bundled snapshot with the live site (guide, contract, examples, the Build with Conversations index, each kit page's prompt and "what you should see" text, and the starter repository's `main`) and exits 1 on any difference. It runs in `prepack`, skips with a message when the site cannot be reached, and can be skipped on purpose with `MCP_DRIFT_CHECK=skip`. A publish with `--ignore-scripts` skips `prepack`, so run it yourself first. When it fails, re-take the snapshot (`node scripts/snapshot.mjs --kits <kits folder> --starter <conversations-room-starter at its public main>`) and release a patch version. The engine is shared with the Learn package (`scripts/drift-core.mjs` at the repository root).
+
 ## License
 
 MIT

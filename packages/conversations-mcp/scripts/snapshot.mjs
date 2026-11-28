@@ -15,7 +15,8 @@ import { existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createHash } from 'node:crypto';
+import { siteReader, pagePrompts, STARTER_PUBLIC } from './site.mjs';
+import { checkClaims, pageWords } from '../../../scripts/drift-core.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = Object.fromEntries(process.argv.slice(2).reduce((pairs, a, i, all) => {
@@ -23,17 +24,17 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((pairs, a, i, all) 
   return pairs;
 }, []));
 
-const DOCS = (args.docs ?? 'https://developers.foreverlearning.ai').replace(/\/+$/, '');
-const PUBLIC = (args.public ?? 'https://developers.foreverlearning.ai').replace(/\/+$/, '');
-// Every rendered address of the site read from (the guide's MCP line, absolute links in Markdown copies)
-// becomes the public site's. The site host never appears on purpose; the API hosts are not touched.
-const publicise = (t) => (DOCS === PUBLIC || typeof t !== 'string' ? t : t.split(DOCS).join(PUBLIC));
-const GUIDE_URL = args['guide-url'] ?? '/docs/conversation-practice/';
+const PUBLIC_ARG = (args.public ?? 'https://developers.foreverlearning.ai').replace(/\/+$/, '');
+const site = siteReader({
+  docs: args.docs ?? 'https://developers.foreverlearning.ai',
+  pub: PUBLIC_ARG,
+  guideUrl: args['guide-url'] ?? '/docs/conversation-practice/',
+  ua: 'conversations-mcp-snapshot/0.1 (+' + PUBLIC_ARG + ')',
+});
+const { DOCS, PUBLIC, get } = site;
 const KITS = args.kits ?? process.env.CONVERSATIONS_KITS_DIR;
 const STARTER = args.starter ?? process.env.CONVERSATIONS_STARTER_DIR ?? join(ROOT, '..', '..', '..', 'conversations-room-starter');
-const STARTER_PUBLIC = 'https://github.com/foreverlearning-engineering/conversations-room-starter';
 const OUT = args.out ?? join(ROOT, 'snapshot', 'conversations-docs.json');
-const UA = 'conversations-mcp-snapshot/0.1 (+' + PUBLIC + ')';
 
 if (!KITS) {
   console.error('Give the kits folder: --kits <folder> (or CONVERSATIONS_KITS_DIR).');
@@ -41,87 +42,6 @@ if (!KITS) {
 }
 
 const warnings = [];
-const sha = (text) => createHash('sha256').update(text).digest('hex');
-
-async function get(path) {
-  const url = path.startsWith('http') ? path : DOCS + path;
-  const response = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(30000) });
-  if (!response.ok) throw new Error('GET ' + url + ' answered ' + response.status);
-  return await response.text();
-}
-
-// ---------- HTML to Markdown, for the small tag set the guide uses ----------
-const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-function decode(text) {
-  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
-    if (e[0] === '#') return String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10));
-    return ENTITIES[e.toLowerCase()] ?? m;
-  });
-}
-function absolute(href) {
-  if (href.startsWith('#')) return PUBLIC + GUIDE_URL + href;
-  if (href.startsWith('/')) return PUBLIC + href;
-  return href.split(DOCS).join(PUBLIC);
-}
-function inline(html) {
-  return decode(html
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<code>([\s\S]*?)<\/code>/g, (_, c) => '`' + c.replace(/<[^>]+>/g, '') + '`')
-    .replace(/<a [^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g, (_, href, text) => '[' + text.replace(/<[^>]+>/g, '') + '](' + absolute(decode(href)) + ')')
-    .replace(/<(strong|b)>([\s\S]*?)<\/\1>/g, '**$2**')
-    .replace(/<(em|i)>([\s\S]*?)<\/\1>/g, '*$2*')
-    .replace(/<br\s*\/?>/g, '\n')
-    .replace(/<[^>]+>/g, ''))
-    .replace(/[ \t]+\n/g, '\n');
-}
-function table(html) {
-  const rows = [...html.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((r) => [...r[1].matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/g)].map((c) => inline(c[1]).replace(/\|/g, '\\|').replace(/\n/g, ' ').trim()));
-  if (!rows.length) return '';
-  const lines = ['| ' + rows[0].join(' | ') + ' |', '| ' + rows[0].map(() => '---').join(' | ') + ' |'];
-  for (const row of rows.slice(1)) lines.push('| ' + row.join(' | ') + ' |');
-  return lines.join('\n');
-}
-function blocks(html) {
-  const out = [];
-  const re = /<pre[^>]*><code[^>]*>([\s\S]*?)<\/code><\/pre>|<table[^>]*>([\s\S]*?)<\/table>|<(ul|ol)>([\s\S]*?)<\/\3>|<h([1-6])[^>]*>([\s\S]*?)<\/h\5>|<p[^>]*>([\s\S]*?)<\/p>/g;
-  for (const m of html.matchAll(re)) {
-    if (m[1] !== undefined) {
-      const code = decode(m[1].replace(/<[^>]+>/g, ''));
-      const lang = /^\s*[{[]/.test(code) ? 'json' : /^\s*(curl|[A-Z]+=|#)/m.test(code) ? 'sh' : /\b(const|await|fetch)\b/.test(code) ? 'ts' : '';
-      out.push('```' + lang + '\n' + code.replace(/\n+$/, '') + '\n```');
-    } else if (m[2] !== undefined) out.push(table(m[2]));
-    else if (m[3] !== undefined) {
-      const items = [...m[4].matchAll(/<li>([\s\S]*?)<\/li>/g)].map((li, i) => (m[3] === 'ol' ? (i + 1) + '. ' : '- ') + inline(li[1]).trim());
-      out.push(items.join('\n'));
-    } else if (m[5] !== undefined) out.push('#'.repeat(Number(m[5])) + ' ' + inline(m[6]).trim());
-    else if (m[7] !== undefined) {
-      const text = inline(m[7]).trim();
-      if (text) out.push(text);
-    }
-  }
-  return out.join('\n\n');
-}
-
-// The guide's article: an intro, then one <section> per topic (some carry a class; one, the
-// contract downloads, has no id and gets "downloads").
-function guideFromHtml(html) {
-  const article = /<article[^>]*>([\s\S]*?)<\/article>/.exec(html)?.[1];
-  if (!article) throw new Error('No <article> in the guide page');
-  const first = article.indexOf('<section');
-  const intro = article.slice(0, first < 0 ? article.length : first);
-  const title = inline(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(intro)?.[1] ?? '').trim();
-  const lead = inline(/<p class="lead">([\s\S]*?)<\/p>/.exec(intro)?.[1] ?? '').trim();
-  const notice = /<div class="notice">([\s\S]*?)<\/div>/.exec(intro)?.[1];
-  const introMd = notice ? inline(notice.replace(/<\/strong>/, '</strong> ')).trim() : '';
-  const sections = [];
-  for (const s of article.matchAll(/<section(?:\s+id="([^"]+)")?[^>]*>([\s\S]*?)<\/section>/g)) {
-    const id = s[1] ?? 'downloads';
-    const heading = inline(/<h2[^>]*>([\s\S]*?)<\/h2>/.exec(s[2])?.[1] ?? id).trim();
-    sections.push({ id, title: heading, markdown: blocks(s[2]) });
-  }
-  if (!sections.length) throw new Error('No sections in the guide page');
-  return { title, lead, intro: introMd, sections };
-}
 
 // ---------- The kits ----------
 function promptBlock(markdown) {
@@ -131,9 +51,6 @@ function promptBlock(markdown) {
 }
 function whereToRun(markdown) {
   return (/\*\*Where to run it\.\*\*\s*([^\n]+)/.exec(markdown)?.[1] ?? '').trim();
-}
-function pagePrompts(html) {
-  return [...html.matchAll(/<pre[^>]*><code[^>]*>([\s\S]*?)<\/code><\/pre>/g)].map((m) => decode(m[1].replace(/<[^>]+>/g, '')).replace(/\r\n/g, '\n'));
 }
 function startFrom(where) {
   const m = /^Open (.+?) in your coding assistant/.exec(where);
@@ -152,14 +69,17 @@ async function readKits() {
     const folder = join(KITS, k.id);
     const row = status.split('\n').find((line) => line.includes('`' + k.id + '`') && line.trim().startsWith('|'));
     const verified = Boolean(row && /\*\*VERIFIED\*\*/.test(row));
-    let prompt = '', where = '', check = '', onPage = false;
+    let prompt = '', where = '', check = '', onPage = false, offPage = [];
     if (verified) {
       const plain = publicPart(await readFile(join(folder, 'PROMPT_PLAIN.md'), 'utf8'));
       prompt = promptBlock(plain);
       where = whereToRun(plain);
       check = publicPart(await readFile(join(folder, 'CHECK.md'), 'utf8'));
       try {
-        onPage = pagePrompts(await get(k.page)).some((block) => block.trim() === prompt.trim());
+        const html = await get(k.page);
+        onPage = pagePrompts(html).some((block) => block.trim() === prompt.trim());
+        const seen = pageWords(html);
+        offPage = checkClaims(check).filter((claim) => !seen.includes(claim));
       } catch (error) {
         warnings.push(k.id + ': could not read its page ' + k.page + ' (' + error.message + ')');
       }
@@ -168,6 +88,9 @@ async function readKits() {
     if (k.hold) warnings.push(k.id + ': ' + k.hold + '; listed as coming soon');
     else if (!verified) warnings.push(k.id + ': not marked VERIFIED in the kits record; listed as coming soon');
     else if (!onPage) warnings.push(k.id + ': VERIFIED, but its developer-site page ' + k.page + ' does not carry the same prompt word for word; listed as coming soon');
+    // The kits record can run ahead of the site (a wording change not yet published): say so, since the
+    // snapshot would then tell assistants something the page does not. The drift check fails on it.
+    if (available && offPage.length) warnings.push(k.id + ': ' + offPage.length + ' line(s) of CHECK.md are not on its page ' + k.page + ' (first: "' + offPage[0].slice(0, 120) + '"); the kits record is ahead of the site');
     kits.push({
       id: k.id,
       step: k.step,
@@ -206,33 +129,9 @@ function readStarter(folders) {
 
 // ---------- Run ----------
 const started = new Date();
-const guide = { url: PUBLIC + GUIDE_URL, ...guideFromHtml(await get(GUIDE_URL)) };
-for (const key of ['title', 'lead', 'intro']) guide[key] = publicise(guide[key]);
-for (const s of guide.sections) { s.title = publicise(s.title); s.markdown = publicise(s.markdown); }
-
-// The Conversations contract at its public addresses (the OpenAPI references the schema by its
-// absolute address, /schemas/conversation-v1.json), and the shared lifecycle contract that holds
-// the closeout and the request lookup.
-const CONTRACT = [
-  { name: 'conversation.openapi.json', path: '/openapi/conversation.openapi.json', title: 'Conversations API OpenAPI' },
-  { name: 'conversation-v1.json', path: '/schemas/conversation-v1.json', title: 'Conversations API JSON Schema' },
-  { name: 'developer-runtime.openapi.json', path: '/openapi/developer-runtime.openapi.json', title: 'Shared lifecycle OpenAPI' },
-  { name: 'developer-runtime.schema.json', path: '/openapi/schemas/developer-runtime.schema.json', title: 'Shared runtime JSON Schema' },
-];
-const contract = [];
-for (const c of CONTRACT) {
-  const text = (await get(c.path)).replace(/\r\n/g, '\n');
-  JSON.parse(text);
-  const served = publicise(text);
-  contract.push({ ...c, url: PUBLIC + c.path, sha256: sha(served), text: served });
-}
-
-const EXAMPLES = ['README.md', 'conversation.ts', 'conversation.py', 'conversation.sh'];
-const examples = [];
-for (const name of EXAMPLES) {
-  const text = (await get('/examples/conversation/' + name)).replace(/\r\n/g, '\n');
-  examples.push({ name, url: PUBLIC + '/examples/conversation/' + name, text: publicise(text) });
-}
+const guide = await site.readGuide();
+const contract = await site.readContract();
+const examples = await site.readExamples();
 if (/unpublished candidate|Public access is closed/i.test(examples.find((e) => e.name === 'README.md')?.text ?? '')) {
   warnings.push('examples/README.md still calls itself an unpublished candidate with public access closed (developer lane request D1)');
 }

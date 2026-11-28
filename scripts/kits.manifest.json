@@ -7,6 +7,6 @@
     { "id": "04-remember-the-learner", "step": "Step 4", "page": "/build/4/" },
     { "id": "05-safety-status", "step": "Step 5", "page": "/build/5/" },
     { "id": "embed", "step": "Recipe", "page": "/build/embed/", "prompt": "embed-learn" },
-    { "id": "class", "step": "Recipe", "page": "/build/class/", "hold": "held until the terms revision publishes (owner ruling, 2026-11-23)" }
+    { "id": "class", "step": "Recipe", "page": "/build/class/" }
   ]
 }

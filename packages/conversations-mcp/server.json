@@ -3,7 +3,7 @@
   "name": "ai.foreverlearning/conversations",
   "title": "Conversations API",
   "description": "Build conversation practice rooms with the Conversations API: its guide, contract and verified kits.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "websiteUrl": "https://developers.foreverlearning.ai/",
   "repository": {
     "url": "https://github.com/foreverlearning-engineering/learn-mcp",
@@ -15,7 +15,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@foreverlearning/conversations-mcp",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"

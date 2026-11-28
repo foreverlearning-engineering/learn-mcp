@@ -1,6 +1,6 @@
 {
   "name": "@foreverlearning/conversations-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Conversations API for coding assistants: its guide, contract and Build with Conversations kits, for putting conversation practice rooms inside your product.",
   "mcpName": "ai.foreverlearning/conversations",
   "license": "MIT",
@@ -61,7 +61,8 @@
     "test": "node --test --test-concurrency=1 test/*.test.ts",
     "snapshot": "node scripts/snapshot.mjs",
     "start": "node dist/cli.js",
-    "prepack": "npm run build && npm test"
+    "drift": "node scripts/drift-check.mjs",
+    "prepack": "npm run build && npm test && npm run drift"
   },
   "dependencies": {
     "@modelcontextprotocol/node": "2.1.2",

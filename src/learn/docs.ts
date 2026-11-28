@@ -18,7 +18,7 @@ function notFound(t: string) {
 
 export function kitSummary(k: Kit): string {
   if (k.state !== 'verified') return '- ' + k.id + ' (' + k.step + '): ' + k.title + '. Coming soon on the developer site.';
-  const time = k.byline.split(' · ').filter((part) => /minute|hour|afternoon/i.test(part)).join(', ');
+  const time = k.byline.split(' · ').filter((part) => /minute|hour|afternoon/i.test(part)).join(', ').replace(/\.+$/, '');
   return '- ' + k.id + ' (' + k.step + '): ' + k.title + '. ' + (time ? time + '. ' : '') + 'Start from ' + k.start_from + '.';
 }
 

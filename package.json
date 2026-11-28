@@ -1,6 +1,6 @@
 {
   "name": "@foreverlearning/learn-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Learn API for coding assistants: its guide, contract and verified Build with Learn kits, and a capped test turn with your own key.",
   "mcpName": "ai.foreverlearning/learn",
   "license": "MIT",
@@ -59,7 +59,8 @@
     "test": "node --test --test-concurrency=1 test/*.test.ts",
     "snapshot": "node scripts/snapshot.mjs",
     "start": "node dist/cli.js",
-    "prepack": "npm run build && npm test"
+    "drift": "node scripts/drift-check.mjs",
+    "prepack": "npm run build && npm test && npm run drift"
   },
   "dependencies": {
     "@modelcontextprotocol/node": "2.1.2",

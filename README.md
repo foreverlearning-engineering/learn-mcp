@@ -167,8 +167,17 @@ The guide, contract, examples and kits are a dated snapshot of the developer sit
 npm ci
 npm test          # unit tests against a mocked Learn API
 npm run build
-node scripts/snapshot.mjs --kits <kits folder>   # refresh the docs snapshot
+node scripts/snapshot.mjs --docs https://developers.foreverlearning.ai --kits <kits folder> --starter <learn-tutor-starter at its public main>   # refresh the docs snapshot
+npm run drift     # is the bundled snapshot still what the developer site says?
 ```
+
+### Keeping the snapshot in sync (maintainers)
+
+`npm run drift` (`scripts/drift-check.mjs`) compares the bundled snapshot with the live developer site and exits 1 on any difference: a guide section added, removed or reworded; a contract file or example changed; a kit the Build with Learn index publishes that the snapshot calls coming soon (a hold in `scripts/kits.manifest.json` included) or does not know; a kit page that no longer carries the snapshot's prompt word for word, or any line of the snapshot's "what you should see" text; and the starter repository's `main` moving. It reads public pages only (no key, no kits folder). The Conversations package has the same check (`packages/conversations-mcp`, `npm run drift`); both share `scripts/drift-core.mjs`.
+
+It runs in `prepack`, after the build and the tests. When the site cannot be reached it says so and exits 0, so offline work still packs; `MCP_DRIFT_CHECK=skip` skips it on purpose. A publish with `--ignore-scripts` does not run `prepack`, so run `npm run drift` yourself first.
+
+When it fails, re-take the snapshot from the live site and release a patch version (`package.json`, `server.json` twice, `SERVER_VERSION` in `src/config.ts`). The snapshot script also warns when a kit's `CHECK.md` in the kits record says something its page does not, so wording that is not yet published cannot slip in.
 
 ## License
 
