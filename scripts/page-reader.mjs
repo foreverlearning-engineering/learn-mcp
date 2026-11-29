@@ -20,10 +20,13 @@ export function pageFromHtml(html, { inline, blocks }) {
   const main = /<main\b[^>]*>([\s\S]*?)<\/main>/i.exec(html)?.[1];
   if (!main) throw new Error('No <main> in the page');
   const body = visible(main)
-    // A card's label ("Learn API · Available") sits just before its heading: keep it with that heading.
-    .replace(/<(span|p)\b[^>]*class="[^"]*(?:kicker|eyebrow)[^"]*"[^>]*>([^<]*)<\/\1>\s*(<h2\b[^>]*>[\s\S]*?<\/h2>)/gi, '$3<p>$2</p>')
+    // A card's label ("Learn API · Available", a changelog entry's "November 29, 2026 · update") sits just
+    // before its heading: keep it with that heading.
+    .replace(/<(span|p)\b[^>]*class="[^"]*\b(?:kicker|eyebrow|tag)\b[^"]*"[^>]*>([^<]*)<\/\1>\s*(<h2\b[^>]*>[\s\S]*?<\/h2>)/gi, '$3<p>$2</p>')
     // A link styled as a button stands alone, outside any paragraph: keep it as its own line.
-    .replace(/<a\b([^>]*class=['"][^'"]*\b(?:btn|button)\b[^'"]*['"][^>]*)>([\s\S]*?)<\/a>/gi, '<p><a$1>$2</a></p>');
+    .replace(/<a\b([^>]*class=['"][^'"]*\b(?:btn|button)\b[^'"]*['"][^>]*)>([\s\S]*?)<\/a>/gi, '<p><a$1>$2</a></p>')
+    // So does a plain link that closes a card after its last paragraph (each changelog entry's "Read ..." link).
+    .replace(/(<\/(?:p|ul|ol)>)\s*(<a\b[^>]*>[\s\S]*?<\/a>)\s*(?=<\/section>)/gi, '$1<p>$2</p>');
   const h1 = /<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(body);
   if (!h1) throw new Error('No <h1> in the page');
   const title = inline(h1[1]).replace(/\s+/g, ' ').trim();

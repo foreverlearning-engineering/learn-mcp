@@ -40,7 +40,7 @@ export function keyHelp(env: NodeJS.ProcessEnv): string {
 }
 
 function noKey(env: NodeJS.ProcessEnv): string {
-  return 'No Learn API key is set, so no test turn can be sent. The docs tools (learn_guide, learn_contract, learn_kits, learn_kit) work without one.\n\n'
+  return 'No Learn API key is set, so no test turn can be sent. The docs tools (learn_guide, learn_contract, learn_kit, learn_starter_file, learn_search) work without one.\n\n'
     + keyHelp(env) + ' Never paste the key into the conversation.';
 }
 

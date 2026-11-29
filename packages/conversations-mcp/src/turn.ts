@@ -50,7 +50,7 @@ export function keyHelp(env: NodeJS.ProcessEnv): string {
 }
 
 function noKey(env: NodeJS.ProcessEnv, missing: string): string {
-  return 'No test turn can be sent: ' + missing + ' is not set. The docs tools (conversations_guide, conversations_contract, conversations_kits, conversations_kit) work without it.\n\n'
+  return 'No test turn can be sent: ' + missing + ' is not set. The docs tools (conversations_guide, conversations_contract, conversations_kit, conversations_starter_file, conversations_search) work without it.\n\n'
     + keyHelp(env) + ' Never paste the key into the conversation.';
 }
 

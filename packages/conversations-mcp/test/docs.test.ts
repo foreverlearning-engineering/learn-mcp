@@ -7,6 +7,8 @@ import { InMemoryTransport } from '@modelcontextprotocol/server';
 import { createConversationsServer, instructions } from '../src/server.ts';
 import { loadSnapshot } from '../src/snapshot-file.ts';
 import { startDocsHttp } from '../src/http.ts';
+import { SERVER_VERSION } from '../src/config.ts';
+import { searchDocs } from '../src/search.ts';
 
 const snapshot = loadSnapshot();
 
@@ -26,7 +28,7 @@ async function connect() {
 test('the server lists its docs tools and no turn tool', async () => {
   const c = await connect();
   const names = (await c.client.listTools()).tools.map((t) => t.name).sort();
-  assert.deepEqual(names, ['conversations_contract', 'conversations_guide', 'conversations_kit', 'conversations_kits', 'conversations_starter_file']);
+  assert.deepEqual(names, ['conversations_contract', 'conversations_guide', 'conversations_kit', 'conversations_search', 'conversations_starter_file']);
   await c.close();
 });
 
@@ -67,7 +69,7 @@ test('the contract lists the Conversations operations and fills in references', 
 
 test('kits that are not verified are listed as coming soon, with no prompt to follow', async () => {
   const c = await connect();
-  const kits = await c.call('conversations_kits');
+  const kits = await c.call('conversations_kit');
   for (const k of snapshot.kits) assert.ok(kits.text.includes(k.id), 'lists ' + k.id);
   if (!snapshot.kits.some((k) => k.state === 'verified')) {
     assert.match(kits.text, /No Build with Conversations kit is verified yet/);
@@ -86,7 +88,7 @@ test('the server never reads a key and holds none', async () => {
   process.env.FOREVERLEARNING_API_KEY = 'fl_test_' + 'a'.repeat(64);
   try {
     const c = await connect();
-    const seen = [await c.call('conversations_kits'), await c.call('conversations_guide', { topic: 'privacy' }), await c.call('conversations_contract')];
+    const seen = [await c.call('conversations_kit'), await c.call('conversations_guide', { topic: 'privacy' }), await c.call('conversations_contract')];
     for (const r of seen) assert.doesNotMatch(r.text, /fl_test_a{64}/);
     await c.close();
   } finally {
@@ -109,7 +111,7 @@ test('the docs answer over Streamable HTTP too', async () => {
   const port = (http.address() as { port: number }).port;
   const client = new Client({ name: 'http-test', version: '0' });
   await client.connect(new StreamableHTTPClientTransport(new URL('http://127.0.0.1:' + port + '/mcp')));
-  const r = await client.callTool({ name: 'conversations_kits', arguments: {} }) as { content: { text: string }[] };
+  const r = await client.callTool({ name: 'conversations_kit', arguments: {} }) as { content: { text: string }[] };
   assert.match(r.content[0].text, /01-first-room/);
   await client.close();
   await new Promise((resolve) => http.close(resolve));
@@ -147,4 +149,64 @@ test('an older snapshot without pages still serves the guide, and says it carrie
   assert.ok(r.isError && /carries no other pages/.test(r.content[0].text));
   assert.ok(!(await client.listResources()).resources.some((x) => x.uri.startsWith('conversations://page/')));
   await client.close(); await server.close();
+});
+
+test('the docs tools: one kit tool, search, and the starter file tool; conversations_kits is gone', async () => {
+  const c = await connect();
+  const tools = (await c.client.listTools()).tools;
+  const describe = (n: string) => tools.find((t) => t.name === n)!.description ?? '';
+  assert.match(describe('conversations_kit'), /^With no kit, list every Build with Conversations kit; with a kit id, read that kit/);
+  assert.match(describe('conversations_guide'), /For exact request and response fields, use conversations_contract\./);
+  assert.match(describe('conversations_guide'), /Answer only from what it says/);
+  assert.ok(describe('conversations_guide').includes('snapshot of ' + snapshot.taken_at.slice(0, 10) + ', conversations-mcp ' + SERVER_VERSION));
+  assert.match(describe('conversations_contract'), /For how and why to use an operation, use conversations_guide\./);
+  assert.equal(describe('conversations_search'), "Search the Conversations API docs by plain words when you don't know the topic id or operation name. Returns matching guide sections, pages, contract operations, examples and kits, each with the call that reads it.");
+  assert.equal(describe('conversations_starter_file'), "List or read the files of a kit's finished checkpoint folder in conversations-room-starter (MIT). With only kit, list the folder's files; with path, read one file. The kit itself (prompt, check) is in conversations_kit.");
+  for (const t of tools) assert.doesNotMatch(JSON.stringify(t), /conversations_kits/, t.name);
+  assert.doesNotMatch(instructions(snapshot), /conversations_kits/);
+  const list = await c.call('conversations_kit');
+  assert.match(list.text, /Read one with conversations_kit \{"kit":"<id>"\}/);
+  const one = await c.call('conversations_kit', { kit: 'interview' });
+  assert.ok(one.text.includes(snapshot.kits.find((k) => k.id === 'interview')!.prompt.trim()) || /coming soon/.test(one.text));
+  await c.close();
+});
+
+test('conversations_starter_file: with only kit it lists the folder and the starter commit', async () => {
+  const c = await connect();
+  const kit = snapshot.kits.find((k) => k.state === 'verified');
+  if (kit) {
+    const listed = await c.call('conversations_starter_file', { kit: kit.id });
+    assert.ok(!listed.isError && listed.text.includes(snapshot.starter.commit));
+    for (const f of kit.starter_files) assert.ok(listed.text.includes('- ' + f), 'lists ' + f);
+    const file = await c.call('conversations_starter_file', { kit: kit.id, path: kit.starter_files[0] });
+    assert.ok(!file.isError);
+  }
+  await c.close();
+});
+
+test('conversations_search finds by plain words and names the call that reads each match', async () => {
+  const calls = (q: string) => searchDocs(snapshot, q).map((m) => m.call);
+  assert.equal(calls('conversationChat')[0], 'conversations_contract {"operation":"conversationChat"}');
+  assert.equal(calls('interview')[0], 'conversations_kit {"kit":"interview"}');
+  assert.equal(calls('what changed')[0], 'conversations_guide {"page":"changelog"}');
+  assert.equal(calls('Turn')[0], 'conversations_contract {"schema":"Turn"}');
+  assert.ok(calls('app.js')[0].startsWith('conversations_starter_file {"kit":'));
+  assert.ok(calls('debrief').includes('conversations_contract {"operation":"conversationDebrief"}'));
+  const c = await connect();
+  const miss = await c.call('conversations_search', { query: 'zzzz qqqq' });
+  assert.ok(!miss.isError);
+  assert.match(miss.text, /^Nothing in the Conversations API docs \(snapshot of \d{4}-\d{2}-\d{2}\) matches "zzzz qqqq"\./);
+  for (const t of snapshot.guide.sections) assert.ok(miss.text.includes(t.id + ' ('), 'the fallback lists ' + t.id);
+  const hit = await c.call('conversations_search', { query: 'what changed' });
+  assert.match(hit.text, /Read it: conversations_guide \{"page":"changelog"\}/);
+  await c.close();
+});
+
+test('the changelog is a page: conversations_guide with page "changelog"', async () => {
+  assert.deepEqual((snapshot.pages ?? []).map((p) => p.id), ['pricing', 'security', 'changelog']);
+  const c = await connect();
+  const log = await c.call('conversations_guide', { page: 'changelog' });
+  assert.ok(!log.isError && log.text.includes('Source: https://developers.foreverlearning.ai/changelog/'));
+  assert.ok((await c.client.listResources()).resources.some((r) => r.uri === 'conversations://page/changelog'));
+  await c.close();
 });

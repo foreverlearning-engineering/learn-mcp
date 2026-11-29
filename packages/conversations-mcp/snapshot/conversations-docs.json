@@ -1,6 +1,6 @@
 {
  "schema": "conversations-mcp.snapshot.v1",
- "taken_at": "2026-11-29T21:04:55.207Z",
+ "taken_at": "2026-11-29T22:51:15.498Z",
  "sources": {
   "docs_read_from": "https://developers.foreverlearning.ai",
   "links_point_to": "https://developers.foreverlearning.ai",
@@ -387,6 +387,55 @@
      "id": "report-a-concern",
      "title": "Report a concern",
      "markdown": "## Report a concern\n\nFor security reports, contact [security@foreverlearning.ai](mailto:security@foreverlearning.ai). For abuse, contact [safety@foreverlearning.ai](mailto:safety@foreverlearning.ai). Include a request ID and a description; omit keys and private conversation content.\n\nThis page does not claim a certification, verified support response time or a completed production security review."
+    }
+   ]
+  },
+  {
+   "id": "changelog",
+   "url": "https://developers.foreverlearning.ai/changelog/",
+   "title": "Know what the contract says.",
+   "lead": "",
+   "intro": "",
+   "sections": [
+    {
+     "id": "learn-replies-arrive-as-soon-as-they-are-checked",
+     "title": "Learn replies arrive as soon as they are checked",
+     "markdown": "## Learn replies arrive as soon as they are checked\n\nNovember 29, 2026 · update\n\nOn a Learn turn, `content` and `display_complete` now arrive as soon as the reply has been checked, with `safety_status` right after them, several seconds before `done`. Render at `display_complete`, act on `safety_status` when it arrives, and send the next message after `done`. Existing integrations keep working: the order of events is unchanged, so they simply receive the reply earlier.\n\n[Design the wait ](https://developers.foreverlearning.ai/docs/learn/#timing)"
+    },
+    {
+     "id": "fifty-free-attempts-with-learn-and-conversations",
+     "title": "Fifty free attempts with Learn and Conversations",
+     "markdown": "## Fifty free attempts with Learn and Conversations\n\nNovember 24, 2026 · update\n\nA workspace that adds Learn or the Conversations API for testing now gets fifty free attempts with each: up from twenty with Learn, and new with Conversations, where they cover text. They last for the life of the workspace and are shared across its members and keys; a dispatched attempt that fails and a generated closeout each count.\n\nRates are unchanged: $0.05 for each Learn turn that succeeds, and $0.03 for each billable Conversations text turn.\n\n[What counts as a Learn turn ](https://developers.foreverlearning.ai/docs/learn/#price) · [Conversations API pricing ](https://developers.foreverlearning.ai/docs/conversation-practice#pricing)"
+    },
+    {
+     "id": "learn-learning-sessions",
+     "title": "Learn learning sessions",
+     "markdown": "## Learn learning sessions\n\nNovember 2, 2026 · integration\n\nPrepare a learning task, select Guided, Feedback or Explain, attach images and text, and read saved state, learner observations and closeout summaries. The public launch rate is $0.05 per successful generated turn, including closeout, with 20 lifetime test attempts per workspace.\n\nAccess depends on the current catalog in your environment. Existing assignments retain their release and terms.\n\n[Read the Learn integration guide ](https://developers.foreverlearning.ai/docs/learn/)"
+    },
+    {
+     "id": "replies-regenerate-before-a-turn-fails",
+     "title": "Replies regenerate before a turn fails",
+     "markdown": "## Replies regenerate before a turn fails\n\nOctober 27, 2026 · update\n\nIf a generated reply fails validation before anything is shown, the service now regenerates it once. That turn takes longer and is still charged once; nothing changes in your integration.\n\n[Read about turns ](https://developers.foreverlearning.ai/docs/conversation-practice#turns)"
+    },
+    {
+     "id": "failed-turns-resolve-cleanly",
+     "title": "Failed turns resolve cleanly",
+     "markdown": "## Failed turns resolve cleanly\n\nOctober 27, 2026 · update\n\nMore replies are repaired before they reach you, so fewer turns fail. When a turn does fail it is not charged, and resending it with the same key now returns `409 REQUEST_FAILED`: send it again with a new key. A failed opening closes its conversation without charge, so the end user can start a new one right away. An empty `consent` object at setup is accepted and grants nothing.\n\n[Retry a turn ](https://developers.foreverlearning.ai/docs/conversation-practice#turns)"
+    },
+    {
+     "id": "characters-that-carry-the-moment",
+     "title": "Characters that carry the moment",
+     "markdown": "## Characters that carry the moment\n\nOctober 27, 2026 · release\n\nEach character's mood now carries from turn to turn. Every saved turn includes `characters`: each cast member's expression (one of 16 named states, or a simpler set of five) and whether they are present, have stepped away or have left. Using them is optional. End users can choose No filter heat inside a conversation.\n\nContract changes: room setups refuse `high_care` (open practice keeps it), a reused idempotency key returns `422`, a different second consent decision returns `409`, and expired audio returns `410`. Prices are unchanged.\n\n[Show how each character responds ](https://developers.foreverlearning.ai/docs/conversation-practice#characters)"
+    },
+    {
+     "id": "conversations-api-released",
+     "title": "Conversations API released",
+     "markdown": "## Conversations API released\n\nOctober 25, 2026 · release\n\nConversation practice can now be added to a developer workspace: authored rooms and open practice with one to five participants, Coach, memory, replay, debrief and optional whole-turn audio. At release, text turns were $0.03 each and optional saved audio was $0.05 per turn.\n\n[Explore the Conversations API ](https://developers.foreverlearning.ai/apis/conversation-practice)"
+    },
+    {
+     "id": "current-conversation-contract-documented",
+     "title": "Current conversation contract documented",
+     "markdown": "## Current conversation contract documented\n\n2026-12-01 · reference revision\n\nThe source-owned OpenAPI 3.1 document covers the current chat request, authentication requirements, JSON refusals and SSE payloads. It includes assignment-scoped credentials, durable request replay, commercial completion receipts and safety status.\n\nThis is a documentation revision, not a claim of a hosted release.\n\n[Read the reference ](https://developers.foreverlearning.ai/reference)"
     }
    ]
   }

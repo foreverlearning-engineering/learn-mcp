@@ -28,10 +28,10 @@ Run `conversations-mcp --docs-only` for the docs alone, with no key read at all.
 
 | Tool | What it does |
 | --- | --- |
-| `conversations_kits` | The Build with Conversations kits: verified prompts for coding assistants, from a first practice room to embedding one in your app. |
-| `conversations_kit` | One kit: where to run it, its verified prompt word for word, what you should see, and its finished checkpoint folder. |
-| `conversations_starter_file` | One file of a kit's finished checkpoint in `conversations-room-starter` (MIT). |
-| `conversations_guide` | The integration guide, whole or by topic (`setup`, `turns`, `characters`, `reads`, `voice`, `privacy`, `pricing`), or a runnable example; with `page: "pricing"` or `"security"`, the developer site's pricing page (both APIs) or integration security page. |
+| `conversations_kit` | The Build with Conversations kits: with no kit, every kit, from a first practice room to embedding one in your app; with a kit id, where to run it, its verified prompt word for word, what you should see, and its finished checkpoint folder. |
+| `conversations_starter_file` | The files of a kit's finished checkpoint in `conversations-room-starter` (MIT): with only `kit`, the folder's file list and the starter commit; with `path`, one file. |
+| `conversations_search` | Plain-words search across the guide, the other pages, the contract's operations and schemas, the examples, the kits and their checkpoint files. Each match names the call that reads it. |
+| `conversations_guide` | The integration guide, whole or by topic (`setup`, `turns`, `characters`, `reads`, `voice`, `privacy`, `pricing`), or a runnable example; with `page: "pricing"`, `"security"` or `"changelog"`, the developer site's pricing page (both APIs), integration security page or changelog. |
 | `conversations_contract` | The operations a Conversations integration uses, one operation or schema definition with its references filled in, or a whole contract file. |
 | `conversations_test_turn` | One real test turn with your key: the room's opening, or one message. It states the cost first and sends only on your confirmation; on a production host it also needs `allow_live`, since it cannot tell a test key (free attempts) from a live one (real money). At most 2 a run. It never retries and never ends the session. The reply comes back exactly as written: each character's line, the Coach's note, the safety status and the receipt. |
 | `conversations_lookup_request` | Look up a turn that was not confirmed, by its request id. No charge. |

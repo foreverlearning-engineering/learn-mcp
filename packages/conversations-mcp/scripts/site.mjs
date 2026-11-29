@@ -19,6 +19,7 @@ export const CONTRACT = [
 export const PAGES = [
   { id: 'pricing', path: '/pricing/', kind: 'page' },
   { id: 'security', path: '/security/', kind: 'page' },
+  { id: 'changelog', path: '/changelog/', kind: 'page' },
 ];
 export const EXAMPLES = ['README.md', 'conversation.ts', 'conversation.py', 'conversation.sh'];
 export const STARTER_PUBLIC = 'https://github.com/foreverlearning-engineering/conversations-room-starter';

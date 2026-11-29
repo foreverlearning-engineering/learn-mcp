@@ -13,6 +13,8 @@ import { maxTurns, HARD_MAX_TURNS } from '../src/config.ts';
 import { loadSnapshot } from '../src/snapshot-file.ts';
 import { startDocsHttp } from '../src/http.ts';
 import { startMock, TEST_KEY, REPLY, type Mock } from './mock-learn.ts';
+import { SERVER_VERSION } from '../src/config.ts';
+import { searchDocs } from '../src/search.ts';
 
 const snapshot = loadSnapshot();
 const seen: string[] = []; // every tool result any test received, for the key check at the end
@@ -50,7 +52,7 @@ const prepares = () => mock.requests.filter((r) => r.path === '/quest/sessions')
 
 test('docs tools answer without a key and without the network', async () => {
   const c = await connect({ LEARN_MCP_STATE_DIR: stateDir });
-  const kits = await c.call('learn_kits');
+  const kits = await c.call('learn_kit');
   assert.match(kits.text, /01-first-tutor/);
   assert.match(kits.text, /embed/);
   const kit = await c.call('learn_kit', { kit: '01-first-tutor' });
@@ -310,7 +312,7 @@ test('the docs-only HTTP mode serves docs and no key-backed tool, even with a ke
   assert.ok(names.includes('learn_guide'));
   assert.ok(!names.includes('learn_test_turn'));
   assert.ok(!names.includes('learn_lookup_request'));
-  const r = await client.callTool({ name: 'learn_kits', arguments: {} }) as { content: { text: string }[] };
+  const r = await client.callTool({ name: 'learn_kit', arguments: {} }) as { content: { text: string }[] };
   assert.match(r.content[0].text, /01-first-tutor/);
   await client.close();
   await new Promise((resolve) => server.close(resolve));
@@ -358,7 +360,7 @@ test('other guide pages: the performance page by learn_guide page and as a resou
 });
 
 test('the bundled snapshot carries the performance, pricing and security pages with their live text', async () => {
-  assert.deepEqual((snapshot.pages ?? []).map((p) => p.id), ['performance', 'pricing', 'security']);
+  assert.deepEqual((snapshot.pages ?? []).map((p) => p.id), ['performance', 'pricing', 'security', 'changelog']);
   const server = createLearnServer({ mode: 'docs-only', snapshot, env: { LEARN_MCP_STATE_DIR: stateDir } });
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await server.connect(serverSide);
@@ -372,6 +374,103 @@ test('the bundled snapshot carries the performance, pricing and security pages w
   assert.match(await call({ page: 'pricing', topic: 'understand' }), /Past usage is never repriced\./);
   assert.match(await call({ page: 'security', topic: 'keep-secrets-on-the-server' }), /Never include secrets in browser code/);
   const uris = (await client.listResources()).resources.map((r) => r.uri);
-  for (const id of ['performance', 'pricing', 'security']) assert.ok(uris.includes('learn://page/' + id), id);
+  for (const id of ['performance', 'pricing', 'security', 'changelog']) assert.ok(uris.includes('learn://page/' + id), id);
   await client.close(); await server.close();
+});
+
+async function docsOnly(s = snapshot) {
+  const server = createLearnServer({ mode: 'docs-only', snapshot: s, env: { LEARN_MCP_STATE_DIR: stateDir } });
+  const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+  await server.connect(serverSide);
+  const client = new Client({ name: 'test', version: '0' });
+  await client.connect(clientSide);
+  const call = async (name: string, args: Record<string, unknown> = {}) => {
+    const r = await client.callTool({ name, arguments: args }) as { content: { text: string }[]; isError?: boolean };
+    return { isError: Boolean(r.isError), text: r.content.map((x) => x.text).join('\n') };
+  };
+  return { client, call, close: async () => { await client.close(); await server.close(); } };
+}
+
+test('the docs tools: one kit tool, search, and the starter file tool; learn_kits is gone', async () => {
+  const c = await docsOnly();
+  const tools = (await c.client.listTools()).tools;
+  assert.deepEqual(tools.map((t) => t.name).sort(), ['learn_contract', 'learn_guide', 'learn_kit', 'learn_search', 'learn_starter_file']);
+  const describe = (n: string) => tools.find((t) => t.name === n)!.description ?? '';
+  assert.match(describe('learn_kit'), /^With no kit, list every Build with Learn kit; with a kit id, read that kit/);
+  assert.match(describe('learn_guide'), /For exact request and response fields, use learn_contract./);
+  assert.match(describe('learn_guide'), /Answer only from what it says/);
+  assert.match(describe('learn_guide'), new RegExp('snapshot of ' + snapshot.taken_at.slice(0, 10) + ', learn-mcp ' + SERVER_VERSION.replace(/\./g, '\\.')));
+  assert.match(describe('learn_contract'), /For how and why to use an operation, use learn_guide\./);
+  assert.equal(describe('learn_search'), "Search the Learn API docs by plain words when you don't know the topic id or operation name. Returns matching guide sections, pages, contract operations, examples and kits, each with the call that reads it.");
+  assert.match(describe('learn_starter_file'), /^List or read the files of a kit's finished checkpoint folder in learn-tutor-starter \(MIT\)\. With only kit, list the folder's files; with path, read one file\. The kit itself \(prompt, check\) is in learn_kit\.$/);
+  for (const t of tools) assert.doesNotMatch(JSON.stringify(t), /learn_kits/, t.name + ' names learn_kits');
+  assert.doesNotMatch(c.client.getInstructions() ?? '', /learn_kits/);
+  assert.match(c.client.getInstructions() ?? '', /learn_search/);
+  await assert.rejects(async () => { const r = await c.client.callTool({ name: 'learn_kits', arguments: {} }); if (r.isError) throw new Error('refused'); });
+  await c.close();
+});
+
+test('learn_kit: no kit lists every kit; a kit id reads it; an unknown kit is refused with the list', async () => {
+  const c = await docsOnly();
+  const list = await c.call('learn_kit');
+  for (const k of snapshot.kits) assert.ok(list.text.includes(k.id), 'lists ' + k.id);
+  assert.match(list.text, /Read one with learn_kit \{"kit":"<id>"\}/);
+  assert.equal((await c.call('learn_kit', { kit: '  ' })).text, list.text, 'a blank kit lists too');
+  const one = await c.call('learn_kit', { kit: '03-photos-of-work' });
+  assert.ok(one.text.includes(snapshot.kits.find((k) => k.id === '03-photos-of-work')!.prompt.trim()));
+  assert.match(one.text, /Read one with learn_starter_file \{"kit":"03-photos-of-work","path":"<file>"\}/);
+  const none = await c.call('learn_kit', { kit: 'zzzz qqqq' });
+  assert.ok(none.isError && /Kits:/.test(none.text));
+  await c.close();
+});
+
+test('learn_starter_file: with only kit it lists the folder and the starter commit; with path it reads the file', async () => {
+  const c = await docsOnly();
+  const kit = snapshot.kits.find((k) => k.id === 'embed')!;
+  const listed = await c.call('learn_starter_file', { kit: 'embed' });
+  assert.ok(!listed.isError);
+  assert.ok(listed.text.includes(snapshot.starter.commit), 'names the starter commit');
+  for (const f of kit.starter_files) assert.ok(listed.text.includes('- ' + f), 'lists ' + f);
+  const file = await c.call('learn_starter_file', { kit: 'embed', path: kit.starter_files[0] });
+  assert.equal(file.text.split('\n\n').slice(1).join('\n\n'), snapshot.starter.files['embed/' + kit.starter_files[0]]);
+  assert.ok((await c.call('learn_starter_file', { kit: 'embed', path: 'nope.ts' })).isError);
+  assert.ok((await c.call('learn_starter_file', { kit: 'zzzz qqqq' })).isError);
+  await c.close();
+});
+
+test('learn_search finds by plain words and names the call that reads each match', async () => {
+  const calls = (q: string) => searchDocs(snapshot, q).map((m) => m.call);
+  assert.equal(calls('photo upload')[0], 'learn_guide {"page":"performance","topic":"edge-cases"}', 'the photo-upload edge case first');
+  assert.equal(calls('developerChat')[0], 'learn_contract {"operation":"developerChat"}');
+  assert.equal(calls('Class')[0], 'learn_kit {"kit":"class"}');
+  assert.equal(calls('what changed')[0], 'learn_guide {"page":"changelog"}');
+  assert.ok(calls('what changed').slice(1).every((x) => x.startsWith('learn_guide {"page":"changelog"')), 'then the changelog entries');
+  assert.equal(calls('app.js')[0], 'learn_starter_file {"kit":"01-first-tutor","path":"public/app.js"}');
+  assert.ok(calls('safety').includes('learn_guide {"topic":"safety"}'));
+  assert.ok(calls('photo upload').includes('learn_kit {"kit":"03-photos-of-work"}'));
+  assert.ok(searchDocs(snapshot, 'photo upload').length <= 8);
+  const c = await docsOnly();
+  const hit = await c.call('learn_search', { query: 'photo upload' });
+  assert.ok(!hit.isError);
+  assert.match(hit.text, /1\. Performance: Edge cases \[performance page section\]\n {3}.*photo.*\n {3}Read it: learn_guide \{"page":"performance","topic":"edge-cases"\}/);
+  const miss = await c.call('learn_search', { query: 'zzzz qqqq' });
+  assert.ok(!miss.isError);
+  assert.match(miss.text, /^Nothing in the Learn docs \(snapshot of \d{4}-\d{2}-\d{2}\) matches "zzzz qqqq"\./);
+  for (const t of snapshot.guide.sections) assert.ok(miss.text.includes(t.id + ' (' + t.title + ')'), 'the fallback lists ' + t.id);
+  assert.ok((await c.call('learn_search', { query: 'x'.repeat(201) })).isError, 'over 200 characters is refused');
+  await c.close();
+});
+
+test('the performance page carries its notice banner, and the changelog is a guide page', async () => {
+  const perf = snapshot.pages!.find((p) => p.id === 'performance')!;
+  assert.match(perf.sections.find((x) => x.id === 'expect')!.markdown, /\n\n\*\*Fast and safe, on every turn\.\*\* Only Learn checks every word before a learner sees it, at the pace of a conversation\.$/);
+  const c = await docsOnly();
+  assert.match((await c.call('learn_guide', { page: 'performance', topic: 'expect' })).text, /Fast and safe, on every turn/);
+  const log = await c.call('learn_guide', { page: 'changelog' });
+  assert.ok(!log.isError && log.text.includes('Source: https://developers.foreverlearning.ai/changelog/'));
+  const changelog = snapshot.pages!.find((p) => p.id === 'changelog')!;
+  assert.ok(changelog.sections.length >= 5, 'one section per entry');
+  assert.match(changelog.sections[0].markdown, /^## [^\n]+\n\n[A-Z][a-z]+ \d{1,2}, \d{4} · [a-z ]+\n\n/, 'each entry keeps its date under its heading');
+  assert.match((await c.call('learn_guide', { page: 'changelog', topic: changelog.sections[0].id })).text, /changelog\/#/);
+  await c.close();
 });

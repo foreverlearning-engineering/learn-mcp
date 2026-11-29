@@ -6,6 +6,8 @@ import {
   contractFile, findKit, findOperations, findSection, guideTopics, guideWhole, operationDetail, operations,
   sectionText, snapshotDate, starterFile, docPages, findPage, pageWhole, pageSectionText, type Kit, type Snapshot,
 } from '../snapshot.ts';
+import { searchText } from '../search.ts';
+import { SERVER_VERSION } from '../config.ts';
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 
@@ -35,7 +37,7 @@ export function kitText(s: Snapshot, k: Kit): string {
     '## The check: what you should see',
     k.check.replace(/^# [^\n]*\n+/, ''),
     '## The finished checkpoint',
-    'Folder `' + k.starter_folder + '` of learn-tutor-starter (' + k.starter_url + ', MIT). Files: ' + k.starter_files.join(', ') + '. Read one with learn_starter_file.',
+    'Folder `' + k.starter_folder + '` of learn-tutor-starter (' + k.starter_url + ', MIT). Files: ' + k.starter_files.join(', ') + '. Read one with learn_starter_file {"kit":"' + k.id + '","path":"<file>"}.',
     'Kit page: ' + k.page + '. Snapshot of ' + snapshotDate(s) + '.',
   ].join('\n\n');
 }
@@ -49,15 +51,16 @@ export function registerDocs(server: McpServer, s: Snapshot): void {
 
   server.registerTool('learn_guide', {
     title: 'Learn integration guide',
-    description: 'Read the Learn API integration guide (snapshot of ' + date + '), whole or by topic, or one of its runnable examples. '
+    description: 'Read the Learn API integration guide (snapshot of ' + date + ', learn-mcp ' + SERVER_VERSION + '), whole or by topic, or one of its runnable examples. '
       + 'Use it for any question about building with the Learn API: preparing a session, the four kinds of help, sending a turn and accepting it only on its final done event, '
-      + 'the safety status, receipts, errors and recovery. Answer only from what it says; if it does not cover something, say so instead of guessing. '
+      + 'the safety status, receipts, errors and recovery. For exact request and response fields, use learn_contract. Answer only from what it says; if it does not cover something, say so instead of guessing. '
       + 'Topics: ' + topics.map((t) => t.id).join(', ') + '. Examples: ' + s.examples.map((e) => e.name).join(', ') + '.'
-      + (pages.length ? ' Other guide pages, with page: ' + pageList + '. Read performance for what to expect from turn times and how to design the wait, pricing for what each API costs, security for keys, account changes, end users and escalation.' : ''),
+      + (pages.length ? ' Other guide pages, with page: ' + pageList + '. Read performance for what to expect from turn times and how to design the wait, pricing for what each API costs, security for keys, account changes, end users and escalation'
+        + (pages.some((p) => p.id === 'changelog') ? ', changelog for what changed in the API and when' : '') + '.' : ''),
     inputSchema: z.object({
       topic: z.string().max(200).optional().describe('A topic id from the list (for example "turn", "safety", "errors") or words from its heading. Leave it out for the whole guide.'),
       example: z.string().max(200).optional().describe('A runnable example file to read instead, for example "quest.ts" or "README.md".'),
-      page: z.string().max(200).optional().describe('Another guide page to read instead of the integration guide: "performance", "pricing" or "security"; with topic, one of its sections.'),
+      page: z.string().max(200).optional().describe('Another guide page to read instead of the integration guide: ' + (pages.length ? pages.map((p) => '"' + p.id + '"').join(', ') : '"performance", "pricing" or "security"') + '; with topic, one of its sections.'),
     }),
     annotations: READ_ONLY,
   }, async ({ topic, example, page }) => {
@@ -84,7 +87,7 @@ export function registerDocs(server: McpServer, s: Snapshot): void {
     title: 'Learn API contract',
     description: 'Read the Learn API contract (OpenAPI 3.1 and JSON Schema, snapshot of ' + date + '). '
       + 'With no arguments: every operation, by method, path and operationId. With operation (an operationId such as "developerChat", or "POST /v1/chat"): '
-      + 'that operation with every schema it uses filled in. With file: one whole contract file (large). Use only fields the contract defines.',
+      + 'that operation with every schema it uses filled in. With file: one whole contract file (large). Use only fields the contract defines. For how and why to use an operation, use learn_guide.',
     inputSchema: z.object({
       operation: z.string().max(200).optional().describe('An operationId, or a method and path such as "GET /v1/requests/{request_id}".'),
       file: z.enum(s.contract.map((c) => c.name) as [string, ...string[]]).optional().describe('One whole contract file.'),
@@ -107,46 +110,56 @@ export function registerDocs(server: McpServer, s: Snapshot): void {
       + '\n\nFiles: ' + s.contract.map((c) => c.name + ' (' + c.url + ')').join(', ') + '.');
   });
 
-  server.registerTool('learn_kits', {
-    title: 'Build with Learn kits',
-    description: 'List the Build with Learn kits: step-by-step builds with the Learn API, from a first tutor page to embedding Learn in an existing app. '
-      + 'Each kit has a prompt for coding assistants that is verified as written, a check of what the result should show, and a finished checkpoint folder. '
-      + 'Start here when the developer wants to add tutoring, a tutor, homework help or learning help to an app with the Learn API.',
-    inputSchema: z.object({}),
-    annotations: READ_ONLY,
-  }, async () => text('Build with Learn kits (snapshot of ' + date + '). Read one with learn_kit.\n\n'
-    + s.kits.map(kitSummary).join('\n')
-    + '\n\nNew to the Learn API: start with 01-first-tutor. Adding Learn to an existing product: embed.'));
-
   server.registerTool('learn_kit', {
-    title: 'One Build with Learn kit',
-    description: 'Read one Build with Learn kit: where to run it, its verified prompt word for word, its check (what the finished app shows, with a real reply), '
-      + 'and its finished checkpoint folder in learn-tutor-starter. Kits: ' + verified.map((k) => k.id).join(', ') + '.',
+    title: 'Build with Learn kits',
+    description: 'With no kit, list every Build with Learn kit; with a kit id, read that kit: where to run it, its verified prompt word for word, its check (what the finished app shows, with a real reply), '
+      + 'and its finished checkpoint folder in learn-tutor-starter. The kits are step-by-step builds with the Learn API, from a first tutor page to embedding Learn in an existing app; '
+      + 'each prompt for coding assistants is verified as written. Start here, with no kit, when the developer wants to add tutoring, a tutor, homework help or learning help to an app with the Learn API. '
+      + 'Kits: ' + verified.map((k) => k.id).join(', ') + '. The checkpoint folder\'s files are in learn_starter_file.',
     inputSchema: z.object({
-      kit: z.string().max(200).describe('A kit id such as "01-first-tutor" or "embed", a step number, or words from its title.'),
+      kit: z.string().max(200).optional().describe('A kit id such as "01-first-tutor" or "embed", a step number, or words from its title. Leave it out to list every kit.'),
     }),
     annotations: READ_ONLY,
   }, async ({ kit }) => {
+    if (!kit || !kit.trim()) {
+      return text('Build with Learn kits (snapshot of ' + date + '). Read one with learn_kit {"kit":"<id>"}.\n\n'
+        + s.kits.map(kitSummary).join('\n')
+        + '\n\nNew to the Learn API: start with 01-first-tutor. Adding Learn to an existing product: embed.');
+    }
     const k = findKit(s, kit);
     if (!k) return notFound('No kit matches "' + kit + '". Kits:\n' + s.kits.map(kitSummary).join('\n'));
     return text(kitText(s, k));
   });
 
   server.registerTool('learn_starter_file', {
-    title: 'A file from a kit checkpoint',
-    description: "Read one file of a kit's finished checkpoint folder in learn-tutor-starter (MIT), to compare with or start from. learn_kit lists each folder's files.",
+    title: 'Files of a kit checkpoint',
+    description: "List or read the files of a kit's finished checkpoint folder in learn-tutor-starter (MIT). With only kit, list the folder's files; with path, read one file. The kit itself (prompt, check) is in learn_kit.",
     inputSchema: z.object({
       kit: z.string().max(200).describe('The kit id, for example "01-first-tutor".'),
-      path: z.string().max(300).describe('The file path inside the kit folder, for example "learn.ts" or "public/app.js".'),
+      path: z.string().max(300).optional().describe('A file path inside the kit folder, for example "learn.ts" or "public/app.js". Leave it out to list the folder\'s files.'),
     }),
     annotations: READ_ONLY,
   }, async ({ kit, path }) => {
     const k = findKit(s, kit);
-    if (!k || k.state !== 'verified') return notFound('No verified kit matches "' + kit + '".');
+    if (!k || k.state !== 'verified') return notFound('No verified kit matches "' + kit + '". Kits: ' + verified.map((x) => x.id).join(', ') + '.');
+    if (!path || !path.trim()) {
+      return text('The finished checkpoint folder ' + k.starter_folder + '/ of learn-tutor-starter (' + k.starter_url + ', MIT), at commit ' + s.starter.commit + '. '
+        + k.starter_files.length + ' files; read one with learn_starter_file {"kit":"' + k.id + '","path":"<file>"}:\n\n'
+        + k.starter_files.map((f) => '- ' + f).join('\n'));
+    }
     const body = starterFile(s, k, path);
     if (body === undefined) return notFound('No file "' + path + '" in ' + k.starter_folder + '. Files: ' + k.starter_files.join(', ') + '.');
     return text(k.starter_folder + '/' + path.replace(/^\.?\/*/, '') + ' (learn-tutor-starter at ' + s.starter.commit.slice(0, 7) + ', MIT):\n\n' + body);
   });
+
+  server.registerTool('learn_search', {
+    title: 'Search the Learn docs',
+    description: "Search the Learn API docs by plain words when you don't know the topic id or operation name. Returns matching guide sections, pages, contract operations, examples and kits, each with the call that reads it.",
+    inputSchema: z.object({
+      query: z.string().min(1).max(200).describe('Plain words, for example "photo upload", "what changed" or "developerChat".'),
+    }),
+    annotations: READ_ONLY,
+  }, async ({ query }) => text(searchText(s, query, date)));
 
   // ---------- Prompts: the two verified entry points, word for word ----------
   for (const k of verified.filter((x) => x.mcp_prompt)) {
@@ -182,7 +195,7 @@ export function registerDocs(server: McpServer, s: Snapshot): void {
       list: async () => ({ resources: pages.map((p) => ({ uri: 'learn://page/' + p.id, name: 'page-' + p.id, title: p.title, mimeType: 'text/markdown' })) }),
     }), {
       title: 'Another Learn guide page',
-      description: 'A developer-site page beside the integration guide: performance (turn times), pricing (both APIs) or integration security, snapshot of ' + date + '.',
+      description: 'A developer-site page beside the integration guide: performance (turn times), pricing (both APIs), integration security' + (pages.some((p) => p.id === 'changelog') ? ' or the changelog' : '') + ', snapshot of ' + date + '.',
       mimeType: 'text/markdown',
     }, async (uri, variables) => {
       const p = findPage(s, String(variables.page));

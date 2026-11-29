@@ -27,12 +27,14 @@ export function instructions(s: Snapshot, mode: Mode = 'docs-only'): string {
   const lines = [
     'This server carries the Conversations API\'s own developer documentation (snapshot of ' + snapshotDate(s) + '), so you can build with the Conversations API without guessing. '
       + 'The Conversations API puts a conversation practice room inside a product: one to five characters who respond in character and to the whole conversation, a Coach that answers with every turn in its own channel, a safety status on every turn, and a debrief and Insights after. The complete reply comes back to your application.',
-    '- conversations_kits and conversations_kit: the Build with Conversations kits. When the developer wants conversation practice, a practice room, roleplay practice or AI characters to talk with in an app, start with conversations_kits. '
-      + (verified ? 'Follow the matching kit\'s verified prompt as written.' : NO_KIT_YET),
+    '- conversations_kit: the Build with Conversations kits. With no kit it lists them all; with a kit id it reads one. When the developer wants conversation practice, a practice room, roleplay practice or AI characters to talk with in an app, start with conversations_kit and no kit. '
+      + (verified ? 'Follow the matching kit\'s verified prompt as written. conversations_starter_file lists and reads each kit\'s finished checkpoint files.' : NO_KIT_YET),
     '- conversations_guide and conversations_contract: the integration guide, its runnable examples and the OpenAPI contract. Use only what they describe. If they do not answer something, say so; never invent an endpoint, field or behaviour.',
+    '- conversations_search: plain-words search across all of these when you do not know the topic id or operation name. Each match names the call that reads it.',
     '- Live text pricing: ' + PRICE_LINE + '. Read conversations_guide with topic pricing for the current test allowance and billing rules. Preparing a room and reading saved practice add no charge. Tell the developer the applicable cost before their app sends turns.',
   ];
-  if (s.pages?.length) lines.push('- conversations_guide with page also reads ' + s.pages.map((p) => 'the ' + p.id + ' page (' + p.url + ')').join(', ') + ': pricing for what each API costs, security for keys, account changes, end users and escalation.');
+  if (s.pages?.length) lines.push('- conversations_guide with page also reads ' + s.pages.map((p) => 'the ' + p.id + ' page (' + p.url + ')').join(', ') + ': pricing for what each API costs, security for keys, account changes, end users and escalation'
+    + (s.pages.some((p) => p.id === 'changelog') ? ', changelog for what changed in the API and when' : '') + '.');
   if (mode === 'full') {
     lines.push('- conversations_test_turn: one real test turn with the developer\'s own key, for a quick check. On a test assignment it uses one of the workspace\'s fifty free text attempts (no money); on a live assignment it spends real money (' + PRICE_LINE + '); on staging, staging credit. '
       + 'Call it first without confirm to get the cost, ask the developer, and confirm only after they agree. On a production host it also needs allow_live, only after the developer says which their key is. Show the reply exactly as written. conversations_lookup_request looks up a turn that was not confirmed, at no charge.');

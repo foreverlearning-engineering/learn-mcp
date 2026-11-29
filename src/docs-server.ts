@@ -26,11 +26,13 @@ export function instructions(s: Snapshot, mode: Mode): string {
   const lines = [
     'This server carries the Learn API\'s own developer documentation (snapshot of ' + snapshotDate(s) + '), so you can build with the Learn API without guessing. '
       + 'The Learn API is a learning system that teaches: a learner gets a hint toward their next step, not the answer.',
-    '- learn_kits and learn_kit: the Build with Learn kits. Each kit\'s prompt is verified as written, with a check of what the finished app shows. '
-      + 'When the developer wants a tutor, tutoring help or learning help in an app, start with learn_kits, then follow the matching kit\'s prompt as written.',
+    '- learn_kit: the Build with Learn kits. With no kit it lists them all; with a kit id it reads one. Each kit\'s prompt is verified as written, with a check of what the finished app shows. '
+      + 'When the developer wants a tutor, tutoring help or learning help in an app, start with learn_kit and no kit, then follow the matching kit\'s prompt as written. learn_starter_file lists and reads each kit\'s finished checkpoint files.',
     '- learn_guide and learn_contract: the integration guide, its runnable examples and the OpenAPI contract. Use only what they describe. If they do not answer something, say so; never invent an endpoint, field or behaviour.',
+    '- learn_search: plain-words search across all of these when you do not know the topic id or operation name. Each match names the call that reads it.',
   ];
-  if (s.pages?.length) lines.push('- learn_guide with page also reads ' + s.pages.map((p) => 'the ' + p.id + ' page (' + p.url + ')').join(', ') + ': performance for turn times and designing the wait, pricing for what each API costs, security for keys, account changes, end users and escalation.');
+  if (s.pages?.length) lines.push('- learn_guide with page also reads ' + s.pages.map((p) => 'the ' + p.id + ' page (' + p.url + ')').join(', ') + ': performance for turn times and designing the wait, pricing for what each API costs, security for keys, account changes, end users and escalation'
+    + (s.pages.some((p) => p.id === 'changelog') ? ', changelog for what changed in the API and when' : '') + '.');
   if (mode === 'full') {
     lines.push('- learn_test_turn: one real test turn with the developer\'s own key, for a quick check. It costs one of the workspace\'s free test attempts (they never reset) or, on a live key, 5¢ per turn that succeeds. '
       + 'Ask the developer before each one. Show Learn\'s reply exactly as written. learn_lookup_request looks up a turn that was not confirmed, free.');

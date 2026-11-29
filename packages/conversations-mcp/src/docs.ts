@@ -6,6 +6,8 @@ import {
   contractFile, conversationOperations, findKit, findOperations, findSection, guideTopics, guideWhole,
   operationDetail, schemaDefinition, schemaNames, sectionText, snapshotDate, starterFile, docPages, findPage, pageWhole, pageSectionText, type Kit, type Snapshot,
 } from './snapshot.ts';
+import { searchText } from './search.ts';
+import { SERVER_VERSION } from './config.ts';
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 
@@ -35,7 +37,7 @@ export function kitText(s: Snapshot, k: Kit): string {
     '## The check: what you should see',
     k.check.replace(/^# [^\n]*\n+/, ''),
     '## The finished checkpoint',
-    'Folder `' + k.starter_folder + '` of conversations-room-starter (' + k.starter_url + ', MIT). Files: ' + k.starter_files.join(', ') + '. Read one with conversations_starter_file.',
+    'Folder `' + k.starter_folder + '` of conversations-room-starter (' + k.starter_url + ', MIT). Files: ' + k.starter_files.join(', ') + '. Read one with conversations_starter_file {"kit":"' + k.id + '","path":"<file>"}.',
     'Kit page: ' + k.page + '. Snapshot of ' + snapshotDate(s) + '.',
   ].join('\n\n');
 }
@@ -49,16 +51,17 @@ export function registerDocs(server: McpServer, s: Snapshot): void {
 
   server.registerTool('conversations_guide', {
     title: 'Conversations API integration guide',
-    description: 'Read the Conversations API integration guide (snapshot of ' + date + '), whole or by topic, or one of its runnable examples. '
+    description: 'Read the Conversations API integration guide (snapshot of ' + date + ', conversations-mcp ' + SERVER_VERSION + '), whole or by topic, or one of its runnable examples. '
       + 'Use it for any question about putting a conversation practice room inside a product: choosing a room and its characters, preparing a session, the opening and each turn, '
       + 'accepting a turn only on its final done event, the characters\' faces and presence, the Coach, the safety status, closing a session and reading the debrief and Insights, optional voices, export and deletion, and the price. '
-      + 'Answer only from what it says; if it does not cover something, say so instead of guessing. '
+      + 'For exact request and response fields, use conversations_contract. Answer only from what it says; if it does not cover something, say so instead of guessing. '
       + 'Topics: ' + topics.map((t) => t.id).join(', ') + '. Examples: ' + s.examples.map((e) => e.name).join(', ') + '.'
-      + (pages.length ? ' Other developer-site pages, with page: ' + pageList + '. Read pricing for what each API costs, security for keys, account changes, end users and escalation.' : ''),
+      + (pages.length ? ' Other developer-site pages, with page: ' + pageList + '. Read pricing for what each API costs, security for keys, account changes, end users and escalation'
+        + (pages.some((p) => p.id === 'changelog') ? ', changelog for what changed in the API and when' : '') + '.' : ''),
     inputSchema: z.object({
       topic: z.string().max(200).optional().describe('A topic id from the list (for example "setup", "turns", "characters") or words from its heading. Leave it out for the whole guide.'),
       example: z.string().max(200).optional().describe('A runnable example file to read instead, for example "conversation.ts" or "README.md".'),
-      page: z.string().max(200).optional().describe('Another developer-site page to read instead of the guide, for example "pricing" or "security"; with topic, one of its sections.'),
+      page: z.string().max(200).optional().describe('Another developer-site page to read instead of the guide: ' + (pages.length ? pages.map((p) => '"' + p.id + '"').join(', ') : '"pricing" or "security"') + '; with topic, one of its sections.'),
     }),
     annotations: READ_ONLY,
   }, async ({ topic, example, page }) => {
@@ -87,7 +90,7 @@ export function registerDocs(server: McpServer, s: Snapshot): void {
       + 'With no arguments: every operation a Conversations integration uses, by method, path and operationId. '
       + 'With operation (an operationId such as "conversationChat", or "POST /v1/conversation/sessions"): that operation with every schema it uses filled in. '
       + 'With schema (a definition name such as "Turn", "StreamEvent", "Character" or "Debrief"): that definition filled in. With file: one whole contract file (large). '
-      + 'Use only fields the contract defines.',
+      + 'Use only fields the contract defines. For how and why to use an operation, use conversations_guide.',
     inputSchema: z.object({
       operation: z.string().max(200).optional().describe('An operationId, or a method and path such as "GET /v1/conversation/catalog".'),
       schema: z.string().max(100).optional().describe('A schema definition name, for example "Turn" or "StreamEvent".'),
@@ -116,46 +119,57 @@ export function registerDocs(server: McpServer, s: Snapshot): void {
       + '\n\nFiles: ' + s.contract.map((c) => c.name + ' (' + c.url + ')').join(', ') + '.');
   });
 
-  server.registerTool('conversations_kits', {
-    title: 'Build with Conversations kits',
-    description: 'List the Build with Conversations kits: step-by-step builds with the Conversations API, from a first practice room to embedding one in an existing app and ready-made recipes such as interview practice. '
-      + 'Each verified kit has a prompt for coding assistants that is verified as written, a check of what the result should show, and a finished checkpoint folder. '
-      + 'Start here when the developer wants conversation practice, roleplay practice, a practice room, interview, sales or language practice, or AI characters to talk with, in an app.',
-    inputSchema: z.object({}),
-    annotations: READ_ONLY,
-  }, async () => text('Build with Conversations kits (snapshot of ' + date + '). Read one with conversations_kit.\n\n'
-    + s.kits.map(kitSummary).join('\n')
-    + '\n\n' + (verified.length ? 'New to the Conversations API: start with ' + verified[0].id + '.' : NO_KIT_YET)));
-
   server.registerTool('conversations_kit', {
-    title: 'One Build with Conversations kit',
-    description: 'Read one Build with Conversations kit: where to run it, its verified prompt word for word, its check, and its finished checkpoint folder in conversations-room-starter. '
-      + 'Kits: ' + s.kits.map((k) => k.id + (k.state === 'verified' ? '' : ' (coming soon)')).join(', ') + '.',
+    title: 'Build with Conversations kits',
+    description: 'With no kit, list every Build with Conversations kit; with a kit id, read that kit: where to run it, its verified prompt word for word, its check, and its finished checkpoint folder in conversations-room-starter. '
+      + 'The kits are step-by-step builds with the Conversations API, from a first practice room to embedding one in an existing app and ready-made recipes such as interview practice; '
+      + 'each verified kit\'s prompt for coding assistants is verified as written. '
+      + 'Start here, with no kit, when the developer wants conversation practice, roleplay practice, a practice room, interview, sales or language practice, or AI characters to talk with, in an app. '
+      + 'Kits: ' + s.kits.map((k) => k.id + (k.state === 'verified' ? '' : ' (coming soon)')).join(', ') + '. The checkpoint folder\'s files are in conversations_starter_file.',
     inputSchema: z.object({
-      kit: z.string().max(200).describe('A kit id such as "01-first-room" or "embed", a step number, or words from its title.'),
+      kit: z.string().max(200).optional().describe('A kit id such as "01-first-room" or "embed", a step number, or words from its title. Leave it out to list every kit.'),
     }),
     annotations: READ_ONLY,
   }, async ({ kit }) => {
+    if (!kit || !kit.trim()) {
+      return text('Build with Conversations kits (snapshot of ' + date + '). Read one with conversations_kit {"kit":"<id>"}.\n\n'
+        + s.kits.map(kitSummary).join('\n')
+        + '\n\n' + (verified.length ? 'New to the Conversations API: start with ' + verified[0].id + '.' : NO_KIT_YET));
+    }
     const k = findKit(s, kit);
     if (!k) return notFound('No kit matches "' + kit + '". Kits:\n' + s.kits.map(kitSummary).join('\n'));
     return text(kitText(s, k));
   });
 
   server.registerTool('conversations_starter_file', {
-    title: 'A file from a kit checkpoint',
-    description: "Read one file of a verified kit's finished checkpoint folder in conversations-room-starter (MIT), to compare with or start from. conversations_kit lists each folder's files.",
+    title: 'Files of a kit checkpoint',
+    description: "List or read the files of a kit's finished checkpoint folder in conversations-room-starter (MIT). With only kit, list the folder's files; with path, read one file. The kit itself (prompt, check) is in conversations_kit.",
     inputSchema: z.object({
       kit: z.string().max(200).describe('The kit id, for example "01-first-room".'),
-      path: z.string().max(300).describe('The file path inside the kit folder, for example "conversations.ts" or "public/app.js".'),
+      path: z.string().max(300).optional().describe('A file path inside the kit folder, for example "conversations.ts" or "public/app.js". Leave it out to list the folder\'s files.'),
     }),
     annotations: READ_ONLY,
   }, async ({ kit, path }) => {
     const k = findKit(s, kit);
-    if (!k || k.state !== 'verified') return notFound('No verified kit matches "' + kit + '". ' + NO_KIT_YET);
+    if (!k || k.state !== 'verified') return notFound('No verified kit matches "' + kit + '". ' + (verified.length ? 'Kits: ' + verified.map((x) => x.id).join(', ') + '.' : NO_KIT_YET));
+    if (!path || !path.trim()) {
+      return text('The finished checkpoint folder ' + k.starter_folder + '/ of conversations-room-starter (' + k.starter_url + ', MIT), at commit ' + s.starter.commit + '. '
+        + k.starter_files.length + ' files; read one with conversations_starter_file {"kit":"' + k.id + '","path":"<file>"}:\n\n'
+        + k.starter_files.map((f) => '- ' + f).join('\n'));
+    }
     const body = starterFile(s, k, path);
     if (body === undefined) return notFound('No file "' + path + '" in ' + k.starter_folder + '. Files: ' + k.starter_files.join(', ') + '.');
     return text(k.starter_folder + '/' + path.replace(/^\.?\/*/, '') + ' (conversations-room-starter at ' + s.starter.commit.slice(0, 7) + ', MIT):\n\n' + body);
   });
+
+  server.registerTool('conversations_search', {
+    title: 'Search the Conversations API docs',
+    description: "Search the Conversations API docs by plain words when you don't know the topic id or operation name. Returns matching guide sections, pages, contract operations, examples and kits, each with the call that reads it.",
+    inputSchema: z.object({
+      query: z.string().min(1).max(200).describe('Plain words, for example "debrief", "what changed" or "conversationChat".'),
+    }),
+    annotations: READ_ONLY,
+  }, async ({ query }) => text(searchText(s, query, date)));
 
   // ---------- Prompts: the verified entry points, word for word ----------
   for (const k of verified.filter((x) => x.mcp_prompt)) {
@@ -191,7 +205,7 @@ export function registerDocs(server: McpServer, s: Snapshot): void {
       list: async () => ({ resources: pages.map((p) => ({ uri: 'conversations://page/' + p.id, name: 'page-' + p.id, title: p.title, mimeType: 'text/markdown' })) }),
     }), {
       title: 'Another developer-site page',
-      description: 'A developer-site page beside the integration guide: pricing (both APIs) or integration security, snapshot of ' + date + '.',
+      description: 'A developer-site page beside the integration guide: pricing (both APIs), integration security' + (pages.some((p) => p.id === 'changelog') ? ' or the changelog' : '') + ', snapshot of ' + date + '.',
       mimeType: 'text/markdown',
     }, async (uri, variables) => {
       const p = findPage(s, String(variables.page));

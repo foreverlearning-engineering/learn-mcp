@@ -87,7 +87,7 @@ try {
       assert.equal(caps.resources?.subscribe, false, product + ': resources.subscribe must be false');
       if (caps.prompts) assert.equal(caps.prompts.listChanged, false, product + ': prompts.listChanged must be false');
       const tools = (await client.listTools()).tools.map((tool) => tool.name).sort();
-      assert.deepEqual(tools, ['contract', 'guide', 'kit', 'kits', 'starter_file'].map((name) => product + '_' + name).sort());
+      assert.deepEqual(tools, ['contract', 'guide', 'kit', 'search', 'starter_file'].map((name) => product + '_' + name).sort());
       const guide = await client.callTool({ name: product + '_guide', arguments: {} });
       assert.ok(!guide.isError && JSON.stringify(guide).length > 500);
       assert.ok(!JSON.stringify(guide).includes('synthetic-hosted-test-marker'));

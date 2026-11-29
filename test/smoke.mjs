@@ -15,11 +15,13 @@ console.log('RESOURCES', res.resources.length, res.resources.slice(0, 4).map((r)
 const t = await client.listResourceTemplates();
 console.log('TEMPLATES', t.resourceTemplates.map((r) => r.uriTemplate).join(' '));
 const show = async (name, args) => { const r = await client.callTool({ name, arguments: args }); console.log('==', name, JSON.stringify(args), r.isError ? 'ERROR' : '', '\n' + r.content[0].text.slice(0, Number(process.env.CHARS ?? 600))); };
-await show('learn_kits', {});
+await show('learn_kit', {});
+await show('learn_search', { query: 'photo upload' });
 await show('learn_guide', { topic: 'safety' });
 await show('learn_contract', {});
 await show('learn_contract', { operation: 'POST /v1/chat' });
 await show('learn_kit', { kit: '1' });
+await show('learn_starter_file', { kit: 'embed' });
 await show('learn_starter_file', { kit: 'embed', path: 'learn-route.ts' });
 await show('learn_test_turn', { message: 'hi', confirm: true });
 const p = await client.getPrompt({ name: 'first-tutor' });

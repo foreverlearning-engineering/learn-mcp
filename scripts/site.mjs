@@ -19,6 +19,7 @@ export const PAGES = [
   { id: 'performance', path: '/docs/performance/', kind: 'guide' },
   { id: 'pricing', path: '/pricing/', kind: 'page' },
   { id: 'security', path: '/security/', kind: 'page' },
+  { id: 'changelog', path: '/changelog/', kind: 'page' },
 ];
 export const EXAMPLES = ['README.md', 'prepare.mjs', 'quest.ts', 'quest.py', 'quest.sh', 'server.ts'];
 export const STARTER_PUBLIC = 'https://github.com/foreverlearning-engineering/learn-tutor-starter';
@@ -119,10 +120,19 @@ export function siteReader({ docs, pub, guideUrl = '/docs/learn/', guideFormat =
     const lead = inline(/<p class="lead">([\s\S]*?)<\/p>/.exec(intro)?.[1] ?? '').trim();
     const introMd = blocks(intro.replace(/<p class="eyebrow">[\s\S]*?<\/p>/, '').replace(/<h1[^>]*>[\s\S]*?<\/h1>/, '').replace(/<p class="lead">[\s\S]*?<\/p>/, ''));
     const sections = [];
-    for (const s of article.matchAll(/<section id="([^"]+)">([\s\S]*?)<\/section>/g)) {
+    const found = [...article.matchAll(/<section id="([^"]+)">([\s\S]*?)<\/section>/g)];
+    found.forEach((s, i) => {
       const heading = inline(/<h2[^>]*>([\s\S]*?)<\/h2>/.exec(s[2])?.[1] ?? s[1]).trim();
-      sections.push({ id: s[1], title: heading, markdown: blocks(s[2]) });
-    }
+      let markdown = blocks(s[2]);
+      // A page notice between two sections (the performance page's "Fast and safe, on every turn." banner,
+      // a div.notice outside any section): the site's Markdown copy places it at the end of the section
+      // before it, so it is carried there.
+      const end = s.index + s[0].length;
+      const next = i + 1 < found.length ? found[i + 1].index : end;
+      const between = next > end ? blocks(article.slice(end, next)).trim() : '';
+      if (between) markdown += '\n\n' + between;
+      sections.push({ id: s[1], title: heading, markdown });
+    });
     if (!sections.length) throw new Error('No sections in the guide page');
     return { title, lead, intro: introMd, sections };
   }
