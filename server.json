@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "ai.foreverlearning/learn",
   "title": "Learn API",
-  "description": "Build with the Learn API: its guide, contract, verified kits, and a capped test turn with your key.",
-  "version": "0.1.3",
+  "description": "Build Learn's learning system into your app: docs, verified kits and a capped test turn.",
+  "version": "0.1.4",
   "websiteUrl": "https://developers.foreverlearning.ai/",
   "repository": {
     "url": "https://github.com/foreverlearning-engineering/learn-mcp",
@@ -14,7 +14,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@foreverlearning/learn-mcp",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
