@@ -13,6 +13,8 @@ export const CONTRACT = [
   { name: 'developer-runtime.openapi.json', path: '/openapi/developer-runtime.openapi.json', title: 'Shared lifecycle OpenAPI' },
   { name: 'developer-runtime.schema.json', path: '/openapi/schemas/developer-runtime.schema.json', title: 'Shared runtime JSON Schema' },
 ];
+// Other guide pages the server carries beside the integration guide, read with the guide's rules.
+export const PAGES = [{ id: 'performance', path: '/docs/performance/' }];
 export const EXAMPLES = ['README.md', 'prepare.mjs', 'quest.ts', 'quest.py', 'quest.sh', 'server.ts'];
 export const STARTER_PUBLIC = 'https://github.com/foreverlearning-engineering/learn-tutor-starter';
 // The Build with Learn index: every kit with a page is a link of this class; coming-soon cards have none.

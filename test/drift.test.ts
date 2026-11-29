@@ -84,3 +84,11 @@ test('a kit the site publishes but the snapshot calls coming soon, or one the ma
   assert.equal(await run(fakeSite(), held, [{ id: 'one', page: '/build/1/', hold: 'held' } as { id: string; page: string }]), 1);
   assert.equal(await run(fakeSite({ index: INDEX + '<a class="lb-step" href="/build/class/">Class</a>' })), 1);
 });
+
+test('other guide pages: a page the site serves that the snapshot lacks or words differently is a difference', async () => {
+  const perf = { id: 'performance', url: 'https://example.test/docs/performance/', title: 'Fast', lead: '', intro: '', sections: [{ id: 'expect', title: 'What to expect', markdown: '## What to expect\n\nAbout N to M seconds.' }] };
+  const go = (snapshotPath: string, live: typeof perf) => driftCheck({ label: 'test', snapshotPath, site: fakeSite(), manifest: [{ id: 'one', page: '/build/1/' }], kitsIndex: '/build/', kitLink: /<a class="lb-step" href="(\/build\/[^"]+\/)"/g, starterPublic: 'x', pages: [{ id: 'performance', read: async () => structuredClone(live) }] });
+  assert.equal(await go(snapshotFile({ pages: [perf] }), perf), 0);
+  assert.equal(await go(snapshotFile(), perf), 1);
+  assert.equal(await go(snapshotFile({ pages: [perf] }), { ...perf, sections: [{ ...perf.sections[0], markdown: '## What to expect\n\nAbout X to Y seconds.' }] }), 1);
+});

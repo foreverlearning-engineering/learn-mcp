@@ -4,7 +4,7 @@ import { McpServer, ResourceTemplate } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
 import {
   contractFile, findKit, findOperations, findSection, guideTopics, guideWhole, operationDetail, operations,
-  sectionText, snapshotDate, starterFile, type Kit, type Snapshot,
+  sectionText, snapshotDate, starterFile, docPages, findPage, pageWhole, pageSectionText, type Kit, type Snapshot,
 } from '../snapshot.ts';
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
@@ -44,19 +44,31 @@ export function registerDocs(server: McpServer, s: Snapshot): void {
   const date = snapshotDate(s);
   const topics = guideTopics(s);
   const verified = s.kits.filter((k) => k.state === 'verified');
+  const pages = docPages(s);
+  const pageList = pages.map((p) => p.id + ' (' + p.title + ', ' + p.url + '; topics: ' + p.sections.map((x) => x.id).join(', ') + ')').join('; ');
 
   server.registerTool('learn_guide', {
     title: 'Learn integration guide',
     description: 'Read the Learn API integration guide (snapshot of ' + date + '), whole or by topic, or one of its runnable examples. '
       + 'Use it for any question about building with the Learn API: preparing a session, the four kinds of help, sending a turn and accepting it only on its final done event, '
       + 'the safety status, receipts, errors and recovery. Answer only from what it says; if it does not cover something, say so instead of guessing. '
-      + 'Topics: ' + topics.map((t) => t.id).join(', ') + '. Examples: ' + s.examples.map((e) => e.name).join(', ') + '.',
+      + 'Topics: ' + topics.map((t) => t.id).join(', ') + '. Examples: ' + s.examples.map((e) => e.name).join(', ') + '.'
+      + (pages.length ? ' Other guide pages, with page: ' + pageList + '. Read the performance page for what to expect from turn times and how to design the wait.' : ''),
     inputSchema: z.object({
       topic: z.string().max(200).optional().describe('A topic id from the list (for example "turn", "safety", "errors") or words from its heading. Leave it out for the whole guide.'),
       example: z.string().max(200).optional().describe('A runnable example file to read instead, for example "quest.ts" or "README.md".'),
+      page: z.string().max(200).optional().describe('Another guide page to read instead of the integration guide, for example "performance"; with topic, one of its sections.'),
     }),
     annotations: READ_ONLY,
-  }, async ({ topic, example }) => {
+  }, async ({ topic, example, page }) => {
+    if (page) {
+      const p = findPage(s, page);
+      if (!p) return notFound('No guide page named "' + page + '".' + (pages.length ? ' Pages: ' + pages.map((x) => x.id).join(', ') + '.' : ' This snapshot carries no other guide pages.'));
+      if (!topic || /^(all|whole|everything)$/i.test(topic.trim())) return text(pageWhole(s, p));
+      const part = pageSectionText(s, p, topic);
+      if (!part) return notFound('No topic of the ' + p.id + ' page matches "' + topic + '". Topics: ' + p.sections.map((x) => x.id + ' (' + x.title + ')').join('; ') + '.');
+      return text(part);
+    }
     if (example) {
       const e = s.examples.find((x) => x.name.toLowerCase() === example.trim().toLowerCase().replace(/^.*\//, ''));
       if (!e) return notFound('No example named "' + example + '". Examples: ' + s.examples.map((x) => x.name).join(', ') + '.');
@@ -165,6 +177,20 @@ export function registerDocs(server: McpServer, s: Snapshot): void {
     return { contents: [{ uri: uri.href, mimeType: 'text/markdown', text: sectionText(s, section) }] };
   });
 
+  if (pages.length) {
+    server.registerResource('learn-page', new ResourceTemplate('learn://page/{page}', {
+      list: async () => ({ resources: pages.map((p) => ({ uri: 'learn://page/' + p.id, name: 'page-' + p.id, title: p.title, mimeType: 'text/markdown' })) }),
+    }), {
+      title: 'Another Learn guide page',
+      description: 'A developer-site guide page beside the integration guide, for example the performance page (turn times), snapshot of ' + date + '.',
+      mimeType: 'text/markdown',
+    }, async (uri, variables) => {
+      const p = findPage(s, String(variables.page));
+      if (!p) throw new Error('No guide page ' + String(variables.page));
+      return { contents: [{ uri: uri.href, mimeType: 'text/markdown', text: pageWhole(s, p) }] };
+    });
+  }
+
   server.registerResource('learn-contract', new ResourceTemplate('learn://contract/{file}', {
     list: async () => ({ resources: s.contract.map((c) => ({ uri: 'learn://contract/' + c.name, name: c.name, title: c.title, mimeType: 'application/json' })) }),
   }), {
@@ -220,6 +246,7 @@ export function registerDocs(server: McpServer, s: Snapshot): void {
       text: JSON.stringify({
         taken_at: s.taken_at,
         guide: s.guide.url,
+        pages: pages.map((p) => p.url),
         contract: s.contract.map((c) => ({ file: c.name, url: c.url, sha256: c.sha256 })),
         kits: s.kits.map((k) => ({ id: k.id, state: k.state, page: k.page })),
         starter: { repository: s.starter.repository, commit: s.starter.commit },

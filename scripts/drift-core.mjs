@@ -74,6 +74,7 @@ class Offline extends Error {}
  * @param {string} o.kitsIndex         the kits index page, e.g. /build/
  * @param {RegExp} o.kitLink           matches each linked kit page on the index (group 1: its path)
  * @param {string} o.starterPublic     the starter repository's public address
+ * @param {Array}  [o.pages]           other guide pages: [{ id, read() }], compared like the guide
  * @param {object} [o.pageCheck]       { markdownCopy(page), fromMarkdown(md, snapshotKit) }: each kit page's
  *                                     Markdown copy and its "what you should see" section (null if none)
  * @param {string} [o.jsonOut]         write the full result here
@@ -108,6 +109,21 @@ export async function driftCheck(o) {
       const t = snapshot.guide.sections.find((x) => x.id === s.id);
       if (t && (t.title !== s.title || t.markdown !== s.markdown)) differ('guide', s.id, firstDifference(t.title + '\n' + t.markdown, s.title + '\n' + s.markdown));
     }
+
+    // ---------- Other guide pages (the performance page) ----------
+    for (const p of o.pages ?? []) {
+      const live = await wrap(() => p.read());
+      const t = (snapshot.pages ?? []).find((x) => x.id === p.id);
+      if (!t) { differ('pages', p.id, { problem: 'the site serves ' + live.url + '; the snapshot does not carry it' }); continue; }
+      for (const key of ['url', 'title', 'lead', 'intro']) if (t[key] !== live[key]) differ('pages', p.id + ' ' + key, firstDifference(t[key], live[key]));
+      const ids = (g) => g.sections.map((x) => x.id).join(', ');
+      if (ids(t) !== ids(live)) differ('pages', p.id, { problem: 'sections differ', snapshot: ids(t), live: ids(live) });
+      for (const x of live.sections) {
+        const y = t.sections.find((z) => z.id === x.id);
+        if (y && (y.title !== x.title || y.markdown !== x.markdown)) differ('pages', p.id + '#' + x.id, firstDifference(y.title + '\n' + y.markdown, x.title + '\n' + x.markdown));
+      }
+    }
+    for (const t of snapshot.pages ?? []) if (!(o.pages ?? []).some((p) => p.id === t.id)) differ('pages', t.id, { problem: 'in the snapshot, not a page this check knows (re-snapshot)' });
 
     // ---------- The contract and the examples ----------
     const contract = await wrap(() => o.site.readContract());

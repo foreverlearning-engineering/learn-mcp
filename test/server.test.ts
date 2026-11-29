@@ -293,3 +293,42 @@ test('the docs-only HTTP mode serves docs and no key-backed tool, even with a ke
   if (saved === undefined) delete process.env.FOREVERLEARNING_API_KEY; else process.env.FOREVERLEARNING_API_KEY = saved;
   assert.equal(mock.requests.length, 0);
 });
+
+test('other guide pages: the performance page by learn_guide page and as a resource; an older snapshot without pages still works', async () => {
+  const page = { id: 'performance', url: 'https://developers.foreverlearning.ai/docs/performance/', title: 'Fast today.', lead: 'Lead.', intro: '',
+    sections: [{ id: 'expect', title: 'What to expect', markdown: '## What to expect\n\nMost turns take about N to M seconds.' }, { id: 'wait', title: 'Make the wait feel short', markdown: '## Make the wait feel short\n\nShow a working state.' }] };
+  const open = async (s: typeof snapshot) => {
+    const server = createLearnServer({ mode: 'docs-only', snapshot: s, env: { LEARN_MCP_STATE_DIR: stateDir } });
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+    await server.connect(serverSide);
+    const client = new Client({ name: 'test', version: '0' });
+    await client.connect(clientSide);
+    const call = async (args: Record<string, unknown>) => {
+      const r = await client.callTool({ name: 'learn_guide', arguments: args }) as { content: { text: string }[]; isError?: boolean };
+      return { isError: Boolean(r.isError), text: r.content.map((c) => c.text).join('\n') };
+    };
+    return { client, call, close: async () => { await client.close(); await server.close(); } };
+  };
+  const withPage = await open({ ...snapshot, pages: [page] });
+  const whole = await withPage.call({ page: 'performance' });
+  assert.ok(!whole.isError && whole.text.includes('Most turns take about N to M seconds.') && whole.text.includes('Source: ' + page.url), 'the whole page, with its source');
+  const one = await withPage.call({ page: 'performance', topic: 'wait' });
+  assert.ok(one.text.startsWith('## Make the wait feel short') && one.text.includes(page.url + '#wait'));
+  assert.ok((await withPage.call({ page: 'nope' })).isError);
+  const listed = (await withPage.client.listResources()).resources.map((r) => r.uri);
+  assert.ok(listed.includes('learn://page/performance'));
+  const read = await withPage.client.readResource({ uri: 'learn://page/performance' });
+  assert.match(String((read.contents[0] as { text: string }).text), /Show a working state/);
+  const tools = await withPage.client.listTools();
+  assert.match(tools.tools.find((t) => t.name === 'learn_guide')!.description ?? '', /performance/);
+  await withPage.close();
+
+  const without = { ...snapshot };
+  delete (without as { pages?: unknown }).pages;
+  const old = await open(without);
+  assert.ok(!(await old.client.listResources()).resources.some((r) => r.uri.startsWith('learn://page/')));
+  const refused = await old.call({ page: 'performance' });
+  assert.ok(refused.isError && /carries no other guide pages/.test(refused.text));
+  assert.ok(!(await old.call({ topic: 'turn' })).isError, 'the guide itself is unchanged');
+  await old.close();
+});

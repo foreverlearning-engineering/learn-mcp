@@ -1,6 +1,6 @@
 {
   "name": "@foreverlearning/conversations-mcp",
-  "version": "0.1.1",
+  "version": "0.1.3",
   "description": "The Conversations API for coding assistants: its guide, contract and Build with Conversations kits, for putting conversation practice rooms inside your product.",
   "mcpName": "ai.foreverlearning/conversations",
   "license": "MIT",

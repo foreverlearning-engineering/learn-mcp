@@ -30,6 +30,7 @@ export function instructions(s: Snapshot, mode: Mode): string {
       + 'When the developer wants a tutor, tutoring help or learning help in an app, start with learn_kits, then follow the matching kit\'s prompt as written.',
     '- learn_guide and learn_contract: the integration guide, its runnable examples and the OpenAPI contract. Use only what they describe. If they do not answer something, say so; never invent an endpoint, field or behaviour.',
   ];
+  if (s.pages?.length) lines.push('- learn_guide with page also reads ' + s.pages.map((p) => 'the ' + p.id + ' page (' + p.url + ')').join(', ') + ': for turn times, design the wait from it.');
   if (mode === 'full') {
     lines.push('- learn_test_turn: one real test turn with the developer\'s own key, for a quick check. It costs one of the workspace\'s free test attempts (they never reset) or, on a live key, 5¢ per turn that succeeds. '
       + 'Ask the developer before each one. Show Learn\'s reply exactly as written. learn_lookup_request looks up a turn that was not confirmed, free.');

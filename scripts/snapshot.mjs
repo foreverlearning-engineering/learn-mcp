@@ -19,7 +19,7 @@ import { existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { siteReader, pagePrompts, kitCheckFromMarkdown, STARTER_PUBLIC } from './site.mjs';
+import { siteReader, pagePrompts, kitCheckFromMarkdown, STARTER_PUBLIC, PAGES } from './site.mjs';
 import { checkClaims, pageWords } from './drift-core.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -142,6 +142,12 @@ const started = new Date();
 const guide = await site.readGuide();
 const contract = await site.readContract();
 const examples = await site.readExamples();
+// Other guide pages (the performance page), each read like the guide, with its own anchors.
+const pages = [];
+for (const p of PAGES) {
+  const reader = siteReader({ docs: DOCS, pub: PUBLIC, guideUrl: p.path, guideFormat: 'html', ua: 'learn-mcp-snapshot/0.1 (+' + PUBLIC + ')' });
+  pages.push({ id: p.id, ...(await reader.readGuide()) });
+}
 
 const kits = await readKits();
 const starter = readStarter(kits.filter((k) => k.state === 'verified').map((k) => k.starter_folder));
@@ -157,6 +163,7 @@ const snapshot = {
   kits,
   starter,
   warnings,
+  pages,
 };
 const json = JSON.stringify(snapshot, null, 1) + '\n';
 
@@ -179,6 +186,7 @@ console.log(JSON.stringify({
   guide_sections: guide.sections.length,
   contract: contract.map((c) => c.name + ' ' + c.sha256.slice(0, 12)),
   examples: examples.length,
+  pages: pages.map((p) => p.id + ' ' + p.sections.map((x) => x.id).join(',')),
   kits: kits.map((k) => k.id + ':' + k.state),
   starter_files: Object.keys(starter.files).length,
   starter_commit: starter.commit.slice(0, 7),

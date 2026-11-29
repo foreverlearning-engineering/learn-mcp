@@ -10,7 +10,7 @@
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { siteReader, kitCheckFromMarkdown, markdownCopy, STARTER_PUBLIC, KITS_INDEX, KIT_LINK } from './site.mjs';
+import { siteReader, kitCheckFromMarkdown, markdownCopy, STARTER_PUBLIC, KITS_INDEX, KIT_LINK, PAGES } from './site.mjs';
 import { driftCheck } from './drift-core.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -37,6 +37,7 @@ process.exitCode = await driftCheck({
   kitsIndex: KITS_INDEX,
   kitLink: KIT_LINK,
   starterPublic: STARTER_PUBLIC,
+  pages: PAGES.map((p) => ({ id: p.id, read: async () => ({ id: p.id, ...(await siteReader({ docs: args.docs ?? PUBLIC, pub: PUBLIC, guideUrl: p.path, ua: 'learn-mcp-drift-check/0.1 (+' + PUBLIC + ')' }).readGuide()) }) })),
   pageCheck: { markdownCopy, fromMarkdown: (md, kit) => kitCheckFromMarkdown(md, kit.title) },
   jsonOut: args.json,
 });
