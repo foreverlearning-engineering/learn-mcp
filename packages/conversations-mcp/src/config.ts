@@ -1,7 +1,7 @@
 // Settings that are facts about the Conversations API, kept in one place so each one changes once.
 
 export const SERVER_NAME = 'conversations';
-export const SERVER_VERSION = '0.1.7';
+export const SERVER_VERSION = '0.1.8';
 export const USER_AGENT = 'conversations-mcp/' + SERVER_VERSION;
 
 // The interface version every request names (FL-API-Version).
