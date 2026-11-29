@@ -32,6 +32,7 @@ export function instructions(s: Snapshot, mode: Mode = 'docs-only'): string {
     '- conversations_guide and conversations_contract: the integration guide, its runnable examples and the OpenAPI contract. Use only what they describe. If they do not answer something, say so; never invent an endpoint, field or behaviour.',
     '- Live text pricing: ' + PRICE_LINE + '. Read conversations_guide with topic pricing for the current test allowance and billing rules. Preparing a room and reading saved practice add no charge. Tell the developer the applicable cost before their app sends turns.',
   ];
+  if (s.pages?.length) lines.push('- conversations_guide with page also reads ' + s.pages.map((p) => 'the ' + p.id + ' page (' + p.url + ')').join(', ') + ': pricing for what each API costs, security for keys, account changes, end users and escalation.');
   if (mode === 'full') {
     lines.push('- conversations_test_turn: one real test turn with the developer\'s own key, for a quick check. On a test assignment it uses one of the workspace\'s fifty free text attempts (no money); on a live assignment it spends real money (' + PRICE_LINE + '); on staging, staging credit. '
       + 'Call it first without confirm to get the cost, ask the developer, and confirm only after they agree. On a production host it also needs allow_live, only after the developer says which their key is. Show the reply exactly as written. conversations_lookup_request looks up a turn that was not confirmed, at no charge.');

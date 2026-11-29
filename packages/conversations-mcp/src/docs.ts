@@ -4,7 +4,7 @@ import { McpServer, ResourceTemplate } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
 import {
   contractFile, conversationOperations, findKit, findOperations, findSection, guideTopics, guideWhole,
-  operationDetail, schemaDefinition, schemaNames, sectionText, snapshotDate, starterFile, type Kit, type Snapshot,
+  operationDetail, schemaDefinition, schemaNames, sectionText, snapshotDate, starterFile, docPages, findPage, pageWhole, pageSectionText, type Kit, type Snapshot,
 } from './snapshot.ts';
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
@@ -44,6 +44,8 @@ export function registerDocs(server: McpServer, s: Snapshot): void {
   const date = snapshotDate(s);
   const topics = guideTopics(s);
   const verified = s.kits.filter((k) => k.state === 'verified');
+  const pages = docPages(s);
+  const pageList = pages.map((p) => p.id + ' (' + p.title + ', ' + p.url + '; topics: ' + p.sections.map((x) => x.id).join(', ') + ')').join('; ');
 
   server.registerTool('conversations_guide', {
     title: 'Conversations API integration guide',
@@ -51,13 +53,23 @@ export function registerDocs(server: McpServer, s: Snapshot): void {
       + 'Use it for any question about putting a conversation practice room inside a product: choosing a room and its characters, preparing a session, the opening and each turn, '
       + 'accepting a turn only on its final done event, the characters\' faces and presence, the Coach, the safety status, closing a session and reading the debrief and Insights, optional voices, export and deletion, and the price. '
       + 'Answer only from what it says; if it does not cover something, say so instead of guessing. '
-      + 'Topics: ' + topics.map((t) => t.id).join(', ') + '. Examples: ' + s.examples.map((e) => e.name).join(', ') + '.',
+      + 'Topics: ' + topics.map((t) => t.id).join(', ') + '. Examples: ' + s.examples.map((e) => e.name).join(', ') + '.'
+      + (pages.length ? ' Other developer-site pages, with page: ' + pageList + '. Read pricing for what each API costs, security for keys, account changes, end users and escalation.' : ''),
     inputSchema: z.object({
       topic: z.string().max(200).optional().describe('A topic id from the list (for example "setup", "turns", "characters") or words from its heading. Leave it out for the whole guide.'),
       example: z.string().max(200).optional().describe('A runnable example file to read instead, for example "conversation.ts" or "README.md".'),
+      page: z.string().max(200).optional().describe('Another developer-site page to read instead of the guide, for example "pricing" or "security"; with topic, one of its sections.'),
     }),
     annotations: READ_ONLY,
-  }, async ({ topic, example }) => {
+  }, async ({ topic, example, page }) => {
+    if (page) {
+      const p = findPage(s, page);
+      if (!p) return notFound('No page named "' + page + '".' + (pages.length ? ' Pages: ' + pages.map((x) => x.id).join(', ') + '.' : ' This snapshot carries no other pages.'));
+      if (!topic || /^(all|whole|everything)$/i.test(topic.trim())) return text(pageWhole(s, p));
+      const part = pageSectionText(s, p, topic);
+      if (!part) return notFound('No topic of the ' + p.id + ' page matches "' + topic + '". Topics: ' + p.sections.map((x) => x.id + ' (' + x.title + ')').join('; ') + '.');
+      return text(part);
+    }
     if (example) {
       const e = s.examples.find((x) => x.name.toLowerCase() === example.trim().toLowerCase().replace(/^.*\//, ''));
       if (!e) return notFound('No example named "' + example + '". Examples: ' + s.examples.map((x) => x.name).join(', ') + '.');
@@ -174,6 +186,20 @@ export function registerDocs(server: McpServer, s: Snapshot): void {
     return { contents: [{ uri: uri.href, mimeType: 'text/markdown', text: sectionText(s, section) }] };
   });
 
+  if (pages.length) {
+    server.registerResource('conversations-page', new ResourceTemplate('conversations://page/{page}', {
+      list: async () => ({ resources: pages.map((p) => ({ uri: 'conversations://page/' + p.id, name: 'page-' + p.id, title: p.title, mimeType: 'text/markdown' })) }),
+    }), {
+      title: 'Another developer-site page',
+      description: 'A developer-site page beside the integration guide: pricing (both APIs) or integration security, snapshot of ' + date + '.',
+      mimeType: 'text/markdown',
+    }, async (uri, variables) => {
+      const p = findPage(s, String(variables.page));
+      if (!p) throw new Error('No page ' + String(variables.page));
+      return { contents: [{ uri: uri.href, mimeType: 'text/markdown', text: pageWhole(s, p) }] };
+    });
+  }
+
   server.registerResource('conversations-contract', new ResourceTemplate('conversations://contract/{file}', {
     list: async () => ({ resources: s.contract.map((c) => ({ uri: 'conversations://contract/' + c.name, name: c.name, title: c.title, mimeType: 'application/json' })) }),
   }), {
@@ -220,6 +246,7 @@ export function registerDocs(server: McpServer, s: Snapshot): void {
       text: JSON.stringify({
         taken_at: s.taken_at,
         guide: s.guide.url,
+        pages: pages.map((p) => p.url),
         contract: s.contract.map((c) => ({ file: c.name, url: c.url, sha256: c.sha256 })),
         kits: s.kits.map((k) => ({ id: k.id, state: k.state, page: k.page })),
         starter: { repository: s.starter.repository, commit: s.starter.commit },

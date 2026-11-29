@@ -3,7 +3,7 @@
   "name": "ai.foreverlearning/conversations",
   "title": "Conversations API",
   "description": "Build conversation practice into your app: docs, verified kits and a capped test turn.",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "websiteUrl": "https://developers.foreverlearning.ai/",
   "repository": {
     "url": "https://github.com/foreverlearning-engineering/learn-mcp",
@@ -15,7 +15,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@foreverlearning/conversations-mcp",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"

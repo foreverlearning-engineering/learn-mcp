@@ -19,7 +19,7 @@ import { existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { siteReader, pagePrompts, kitCheckFromMarkdown, STARTER_PUBLIC, PAGES } from './site.mjs';
+import { siteReader, pagePrompts, kitCheckFromMarkdown, STARTER_PUBLIC, pageReaders } from './site.mjs';
 import { checkClaims, pageWords } from './drift-core.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -144,10 +144,7 @@ const contract = await site.readContract();
 const examples = await site.readExamples();
 // Other guide pages (the performance page), each read like the guide, with its own anchors.
 const pages = [];
-for (const p of PAGES) {
-  const reader = siteReader({ docs: DOCS, pub: PUBLIC, guideUrl: p.path, guideFormat: 'html', ua: 'learn-mcp-snapshot/0.1 (+' + PUBLIC + ')' });
-  pages.push({ id: p.id, ...(await reader.readGuide()) });
-}
+for (const p of pageReaders({ docs: DOCS, pub: PUBLIC, ua: 'learn-mcp-snapshot/0.1 (+' + PUBLIC + ')' })) pages.push(await p.read());
 
 const kits = await readKits();
 const starter = readStarter(kits.filter((k) => k.state === 'verified').map((k) => k.starter_folder));

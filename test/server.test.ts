@@ -332,3 +332,22 @@ test('other guide pages: the performance page by learn_guide page and as a resou
   assert.ok(!(await old.call({ topic: 'turn' })).isError, 'the guide itself is unchanged');
   await old.close();
 });
+
+test('the bundled snapshot carries the performance, pricing and security pages with their live text', async () => {
+  assert.deepEqual((snapshot.pages ?? []).map((p) => p.id), ['performance', 'pricing', 'security']);
+  const server = createLearnServer({ mode: 'docs-only', snapshot, env: { LEARN_MCP_STATE_DIR: stateDir } });
+  const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+  await server.connect(serverSide);
+  const client = new Client({ name: 'test', version: '0' });
+  await client.connect(clientSide);
+  const call = async (args: Record<string, unknown>) => ((await client.callTool({ name: 'learn_guide', arguments: args })) as { content: { text: string }[] }).content[0].text;
+  const pricing = await call({ page: 'pricing' });
+  assert.match(pricing, /5¢ per turn that succeeds/);
+  assert.match(pricing, /Learn API · Available/);
+  assert.match(pricing, /Prices are in USD\./);
+  assert.match(await call({ page: 'pricing', topic: 'understand' }), /Past usage is never repriced\./);
+  assert.match(await call({ page: 'security', topic: 'keep-secrets-on-the-server' }), /Never include secrets in browser code/);
+  const uris = (await client.listResources()).resources.map((r) => r.uri);
+  for (const id of ['performance', 'pricing', 'security']) assert.ok(uris.includes('learn://page/' + id), id);
+  await client.close(); await server.close();
+});

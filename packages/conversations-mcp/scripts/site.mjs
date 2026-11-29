@@ -2,6 +2,7 @@
 // kit pages. Shared by scripts/snapshot.mjs (which builds the bundled snapshot) and
 // scripts/drift-check.mjs (which compares the bundled snapshot with the live site).
 import { createHash } from 'node:crypto';
+import { pageFromHtml } from '../../../scripts/page-reader.mjs';
 
 export const sha = (text) => createHash('sha256').update(text).digest('hex');
 
@@ -13,6 +14,11 @@ export const CONTRACT = [
   { name: 'conversation-v1.json', path: '/schemas/conversation-v1.json', title: 'Conversations API JSON Schema' },
   { name: 'developer-runtime.openapi.json', path: '/openapi/developer-runtime.openapi.json', title: 'Shared lifecycle OpenAPI' },
   { name: 'developer-runtime.schema.json', path: '/openapi/schemas/developer-runtime.schema.json', title: 'Shared runtime JSON Schema' },
+];
+// Other developer-site pages the server carries beside the guide: pricing (both APIs) and integration security.
+export const PAGES = [
+  { id: 'pricing', path: '/pricing/', kind: 'page' },
+  { id: 'security', path: '/security/', kind: 'page' },
 ];
 export const EXAMPLES = ['README.md', 'conversation.ts', 'conversation.py', 'conversation.sh'];
 export const STARTER_PUBLIC = 'https://github.com/foreverlearning-engineering/conversations-room-starter';
@@ -153,5 +159,25 @@ export function siteReader({ docs, pub, guideUrl = '/docs/conversation-practice/
     return examples;
   }
 
-  return { DOCS, PUBLIC, publicise, get, readGuide, readContract, readExamples };
+  // A page that is not laid out as a guide (pricing, security): one section per <h2> of its <main>.
+  async function readPage() {
+    const page = { url: PUBLIC + guideUrl, ...pageFromHtml(await get(guideUrl), { inline, blocks }) };
+    for (const key of ['title', 'lead', 'intro']) page[key] = publicise(page[key]);
+    for (const s of page.sections) { s.title = publicise(s.title); s.markdown = publicise(s.markdown); }
+    return page;
+  }
+
+  return { DOCS, PUBLIC, publicise, get, readGuide, readPage, readContract, readExamples };
+}
+
+// The other pages, each with its reader.
+// "guide" pages are read with the guide's rules; "page" pages (bands, cards) one section per <h2>.
+export function pageReaders({ docs, pub, ua }) {
+  return PAGES.map((p) => ({
+    id: p.id,
+    read: async () => {
+      const reader = siteReader({ docs, pub, guideUrl: p.path, ua });
+      return { id: p.id, ...(await (p.kind === 'guide' ? reader.readGuide() : reader.readPage())) };
+    },
+  }));
 }

@@ -2,6 +2,7 @@
 // Shared by scripts/snapshot.mjs (which builds the bundled snapshot) and scripts/drift-check.mjs
 // (which compares the bundled snapshot with the live site), so both read the site the same way.
 import { createHash } from 'node:crypto';
+import { pageFromHtml } from './page-reader.mjs';
 
 export const sha = (text) => createHash('sha256').update(text).digest('hex');
 
@@ -14,7 +15,11 @@ export const CONTRACT = [
   { name: 'developer-runtime.schema.json', path: '/openapi/schemas/developer-runtime.schema.json', title: 'Shared runtime JSON Schema' },
 ];
 // Other guide pages the server carries beside the integration guide, read with the guide's rules.
-export const PAGES = [{ id: 'performance', path: '/docs/performance/' }];
+export const PAGES = [
+  { id: 'performance', path: '/docs/performance/', kind: 'guide' },
+  { id: 'pricing', path: '/pricing/', kind: 'page' },
+  { id: 'security', path: '/security/', kind: 'page' },
+];
 export const EXAMPLES = ['README.md', 'prepare.mjs', 'quest.ts', 'quest.py', 'quest.sh', 'server.ts'];
 export const STARTER_PUBLIC = 'https://github.com/foreverlearning-engineering/learn-tutor-starter';
 // The Build with Learn index: every kit with a page is a link of this class; coming-soon cards have none.
@@ -167,5 +172,25 @@ export function siteReader({ docs, pub, guideUrl = '/docs/learn/', guideFormat =
     return examples;
   }
 
-  return { DOCS, PUBLIC, publicise, get, readGuide, readContract, readExamples };
+  // A page that is not laid out as a guide (pricing, security): one section per <h2> of its <main>.
+  async function readPage() {
+    const page = { url: PUBLIC + guideUrl, ...pageFromHtml(await get(guideUrl), { inline, blocks }) };
+    for (const key of ['title', 'lead', 'intro']) page[key] = publicise(page[key]);
+    for (const s of page.sections) { s.title = publicise(s.title); s.markdown = publicise(s.markdown); }
+    return page;
+  }
+
+  return { DOCS, PUBLIC, publicise, get, readGuide, readPage, readContract, readExamples };
+}
+
+// The other guide pages, each with its reader: the performance page, pricing (both APIs) and integration security.
+// "guide" pages are read with the guide's rules; "page" pages (bands, cards) one section per <h2>.
+export function pageReaders({ docs, pub, ua }) {
+  return PAGES.map((p) => ({
+    id: p.id,
+    read: async () => {
+      const reader = siteReader({ docs, pub, guideUrl: p.path, ua });
+      return { id: p.id, ...(await (p.kind === 'guide' ? reader.readGuide() : reader.readPage())) };
+    },
+  }));
 }

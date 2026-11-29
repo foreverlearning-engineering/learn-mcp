@@ -114,3 +114,37 @@ test('the docs answer over Streamable HTTP too', async () => {
   await client.close();
   await new Promise((resolve) => http.close(resolve));
 });
+
+test('the pricing and security pages: conversations_guide with page, and conversations://page/{page}', async () => {
+  const c = await connect();
+  const pricing = await c.call('conversations_guide', { page: 'pricing' });
+  assert.ok(!pricing.isError);
+  assert.match(pricing.text, /3¢ per text turn/);
+  assert.match(pricing.text, /Conversations API · Available/);
+  assert.match(pricing.text, /Source: https:\/\/developers\.foreverlearning\.ai\/pricing\//);
+  const security = await c.call('conversations_guide', { page: 'security', topic: 'make-escalation-explicit' });
+  assert.ok(security.text.startsWith('## Make escalation explicit'));
+  assert.match(security.text, /security\/#make-escalation-explicit/);
+  assert.ok((await c.call('conversations_guide', { page: 'performance' })).isError, 'the performance page is Learn\'s');
+  const uris = (await c.client.listResources()).resources.map((r) => r.uri);
+  assert.ok(uris.includes('conversations://page/pricing') && uris.includes('conversations://page/security'));
+  const read = await c.client.readResource({ uri: 'conversations://page/security' });
+  assert.match(String((read.contents[0] as { text: string }).text), /Keep secrets on the server/);
+  const tools = await c.client.listTools();
+  assert.match(tools.tools.find((t) => t.name === 'conversations_guide')!.description ?? '', /pricing.*security/);
+  await c.close();
+});
+
+test('an older snapshot without pages still serves the guide, and says it carries no pages', async () => {
+  const without = { ...snapshot };
+  delete (without as { pages?: unknown }).pages;
+  const server = createConversationsServer({ snapshot: without });
+  const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+  await server.connect(serverSide);
+  const client = new Client({ name: 'test', version: '0' });
+  await client.connect(clientSide);
+  const r = await client.callTool({ name: 'conversations_guide', arguments: { page: 'pricing' } }) as { content: { text: string }[]; isError?: boolean };
+  assert.ok(r.isError && /carries no other pages/.test(r.content[0].text));
+  assert.ok(!(await client.listResources()).resources.some((x) => x.uri.startsWith('conversations://page/')));
+  await client.close(); await server.close();
+});

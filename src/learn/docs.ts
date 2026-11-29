@@ -53,11 +53,11 @@ export function registerDocs(server: McpServer, s: Snapshot): void {
       + 'Use it for any question about building with the Learn API: preparing a session, the four kinds of help, sending a turn and accepting it only on its final done event, '
       + 'the safety status, receipts, errors and recovery. Answer only from what it says; if it does not cover something, say so instead of guessing. '
       + 'Topics: ' + topics.map((t) => t.id).join(', ') + '. Examples: ' + s.examples.map((e) => e.name).join(', ') + '.'
-      + (pages.length ? ' Other guide pages, with page: ' + pageList + '. Read the performance page for what to expect from turn times and how to design the wait.' : ''),
+      + (pages.length ? ' Other guide pages, with page: ' + pageList + '. Read performance for what to expect from turn times and how to design the wait, pricing for what each API costs, security for keys, account changes, end users and escalation.' : ''),
     inputSchema: z.object({
       topic: z.string().max(200).optional().describe('A topic id from the list (for example "turn", "safety", "errors") or words from its heading. Leave it out for the whole guide.'),
       example: z.string().max(200).optional().describe('A runnable example file to read instead, for example "quest.ts" or "README.md".'),
-      page: z.string().max(200).optional().describe('Another guide page to read instead of the integration guide, for example "performance"; with topic, one of its sections.'),
+      page: z.string().max(200).optional().describe('Another guide page to read instead of the integration guide: "performance", "pricing" or "security"; with topic, one of its sections.'),
     }),
     annotations: READ_ONLY,
   }, async ({ topic, example, page }) => {
@@ -182,7 +182,7 @@ export function registerDocs(server: McpServer, s: Snapshot): void {
       list: async () => ({ resources: pages.map((p) => ({ uri: 'learn://page/' + p.id, name: 'page-' + p.id, title: p.title, mimeType: 'text/markdown' })) }),
     }), {
       title: 'Another Learn guide page',
-      description: 'A developer-site guide page beside the integration guide, for example the performance page (turn times), snapshot of ' + date + '.',
+      description: 'A developer-site page beside the integration guide: performance (turn times), pricing (both APIs) or integration security, snapshot of ' + date + '.',
       mimeType: 'text/markdown',
     }, async (uri, variables) => {
       const p = findPage(s, String(variables.page));

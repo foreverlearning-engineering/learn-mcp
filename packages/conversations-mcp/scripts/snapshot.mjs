@@ -15,7 +15,7 @@ import { existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { siteReader, pagePrompts, STARTER_PUBLIC } from './site.mjs';
+import { siteReader, pagePrompts, STARTER_PUBLIC, pageReaders } from './site.mjs';
 import { checkClaims, pageWords } from '../../../scripts/drift-core.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -132,6 +132,9 @@ const started = new Date();
 const guide = await site.readGuide();
 const contract = await site.readContract();
 const examples = await site.readExamples();
+// Other pages (pricing, security), each read with its own anchors.
+const pages = [];
+for (const p of pageReaders({ docs: DOCS, pub: PUBLIC, ua: 'conversations-mcp-snapshot/0.1 (+' + PUBLIC + ')' })) pages.push(await p.read());
 if (/unpublished candidate|Public access is closed/i.test(examples.find((e) => e.name === 'README.md')?.text ?? '')) {
   warnings.push('examples/README.md still calls itself an unpublished candidate with public access closed (developer lane request D1)');
 }
@@ -150,6 +153,7 @@ const snapshot = {
   kits,
   starter,
   warnings,
+  pages,
 };
 // Guard: links point to the public site; the host the docs were read from must not appear in the served text.
 if (DOCS !== PUBLIC && JSON.stringify({ ...snapshot, sources: null }).includes(DOCS)) {
@@ -172,6 +176,7 @@ console.log(JSON.stringify({
   guide_sections: guide.sections.map((s) => s.id),
   contract: contract.map((c) => c.name + ' ' + c.sha256.slice(0, 12)),
   examples: examples.length,
+  pages: pages.map((p) => p.id + ' ' + p.sections.map((x) => x.id).join(',')),
   kits: kits.map((k) => k.id + ':' + k.state),
   starter_files: Object.keys(starter.files).length,
   starter_commit: starter.commit.slice(0, 7),

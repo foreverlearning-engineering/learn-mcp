@@ -1,6 +1,6 @@
 {
  "schema": "conversations-mcp.snapshot.v1",
- "taken_at": "2026-11-29T00:17:52.234Z",
+ "taken_at": "2026-11-29T01:17:58.094Z",
  "sources": {
   "docs_read_from": "https://developers.foreverlearning.ai",
   "links_point_to": "https://developers.foreverlearning.ai",
@@ -315,5 +315,80 @@
    "LICENSE": "MIT License\n\nCopyright (c) 2026 ForeverLearning AI\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
   }
  },
- "warnings": []
+ "warnings": [],
+ "pages": [
+  {
+   "id": "pricing",
+   "url": "https://developers.foreverlearning.ai/pricing/",
+   "title": "Pay only for what you use.",
+   "lead": "",
+   "intro": "No sign-up fee. No setup fee. No seat or workspace charge. Fifty free attempts to start.\n\nPrices are in USD. Every workspace includes fifty free attempts. Conversations API text and optional audio are charged separately, with fifty free text attempts in every workspace. Upcoming APIs open separately.",
+   "sections": [
+    {
+     "id": "5-per-turn-that-succeeds",
+     "title": "5¢ per turn that succeeds",
+     "markdown": "## 5¢ per turn that succeeds\n\nLearn API · Available\n\nAll of it included.\n\n[View Learn API pricing ](https://developers.foreverlearning.ai/apis/learn/#pricing)"
+    },
+    {
+     "id": "3-per-text-turn",
+     "title": "3¢ per text turn",
+     "markdown": "## 3¢ per text turn\n\nConversations API · Available\n\n+5¢ for a spoken turn.\n\n[View Conversations API pricing ](https://developers.foreverlearning.ai/apis/conversation-practice/#pricing)"
+    },
+    {
+     "id": "memory-that-outlives-the-session",
+     "title": "Memory that outlives the session.",
+     "markdown": "## Memory that outlives the session.\n\nMemory API · Coming next\n\nRemember each user across every session, without managing session state.\n\nEarly access →"
+    },
+    {
+     "id": "safety-that-reads-the-whole-conversation",
+     "title": "Safety that reads the whole conversation.",
+     "markdown": "## Safety that reads the whole conversation.\n\nSafety API · Coming next\n\nIt watches across turns and sessions, not one message at a time.\n\nEarly access →"
+    },
+    {
+     "id": "understand-what-youll-pay",
+     "title": "Understand what you’ll pay.",
+     "markdown": "## Understand what you’ll pay.\n\n### A price for your usage\n\nYour API’s price applies within its stated usage limits. Check those limits before integrating; larger or heavier workloads may need a different agreement.\n\n### Changes with notice\n\nPast usage is never repriced. Self-service price increases require 30 days’ notice or your earlier acceptance. Managed customers follow their agreement.\n\n### Track it in your workspace\n\nSee your balance, recorded usage and the rate that applies to each API. You can also request a refund of eligible unused paid balance.\n\nLive usage uses prepaid credit. Review the current rate before adding an API. Applicable tax is calculated when credits are purchased. Existing assignments retain their agreed pricing. [Read the Developer Terms and DPA](https://developers.foreverlearning.ai/legal)"
+    },
+    {
+     "id": "an-api-built-for-your-organization",
+     "title": "An API built for your organization.",
+     "markdown": "## An API built for your organization.\n\nCustom APIs and development\n\nHave a specific workflow, audience or idea in mind? We build private APIs and new capabilities on the same runtime behind Learn and Conversations, and your team reaches them through its developer workspace.\n\nWe’ll agree on scope and pricing with you before work begins.\n\nTalk to us about custom work"
+    }
+   ]
+  },
+  {
+   "id": "security",
+   "url": "https://developers.foreverlearning.ai/security/",
+   "title": "Build the boundary into your integration.",
+   "lead": "Credential safety, scoped access and clear end-user responsibilities belong in the first version of your product.",
+   "intro": "",
+   "sections": [
+    {
+     "id": "keep-secrets-on-the-server",
+     "title": "Keep secrets on the server",
+     "markdown": "## Keep secrets on the server\n\nStore API keys in a secret manager. Use separate credentials for each integration, grant only necessary assignments and permissions, and rotate keys after exposure. Never include secrets in browser code, URLs, logs or support messages."
+    },
+    {
+     "id": "protect-account-changes",
+     "title": "Protect account changes",
+     "markdown": "## Protect account changes\n\nConsole access requires a verified second factor. Sensitive changes require recent verification. Assign people distinct roles and review access when responsibilities change. Emergency revoke stops keys; it can interrupt every integration in the workspace."
+    },
+    {
+     "id": "respect-the-person-behind-the-conversation",
+     "title": "Respect the person behind the conversation",
+     "markdown": "## Respect the person behind the conversation\n\nUse stable pseudonymous identifiers. Collect only the data your product needs, provide the required AI and privacy notices, and verify authority before exporting or erasing end-user data. Use by or for a school, college or university, use involving children and companion experiences require an agreement. Health use is unavailable under self-service."
+    },
+    {
+     "id": "make-escalation-explicit",
+     "title": "Make escalation explicit",
+     "markdown": "## Make escalation explicit\n\nForeverLearning does not staff per-event monitoring or contact your end users without a specific agreement. Your application needs its own appropriate human escalation path. An optional safety signal is not a guarantee that every risk has been detected."
+    },
+    {
+     "id": "report-a-concern",
+     "title": "Report a concern",
+     "markdown": "## Report a concern\n\nFor security reports, contact [security@foreverlearning.ai](mailto:security@foreverlearning.ai). For abuse, contact [safety@foreverlearning.ai](mailto:safety@foreverlearning.ai). Include a request ID and a description; omit keys and private conversation content.\n\nThis page does not claim a certification, verified support response time or a completed production security review."
+    }
+   ]
+  }
+ ]
 }

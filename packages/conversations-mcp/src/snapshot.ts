@@ -31,7 +31,11 @@ export interface Snapshot {
   kits: Kit[];
   starter: { repository: string; commit: string; files: Record<string, string> };
   warnings: string[];
+  // Other developer-site pages (pricing, security), one section per heading. Optional: snapshots
+  // taken before 0.1.5 have none.
+  pages?: DocPage[];
 }
+export interface DocPage { id: string; url: string; title: string; lead: string; intro: string; sections: GuideSection[] }
 
 export const SNAPSHOT_SCHEMA = 'conversations-mcp.snapshot.v1';
 
@@ -67,6 +71,28 @@ export function findSection(s: Snapshot, topic: string): GuideSection | undefine
 
 export function sectionText(s: Snapshot, x: GuideSection): string {
   return x.markdown + '\n\nSource: ' + s.guide.url + '#' + x.id + ' (snapshot of ' + snapshotDate(s) + ')';
+}
+
+// ---------- Other pages ----------
+export function docPages(s: Snapshot): DocPage[] {
+  return s.pages ?? [];
+}
+
+export function findPage(s: Snapshot, query: string): DocPage | undefined {
+  const q = query.trim().toLowerCase().replace(/\/+$/, '');
+  return docPages(s).find((p) => p.id === q || p.url.toLowerCase().replace(/\/+$/, '').endsWith(q) || p.title.toLowerCase() === q);
+}
+
+export function pageWhole(s: Snapshot, p: DocPage): string {
+  const parts = ['# ' + p.title, p.lead, p.intro, ...p.sections.map((x) => x.markdown)].filter(Boolean);
+  return parts.join('\n\n') + '\n\nSource: ' + p.url + ' (snapshot of ' + snapshotDate(s) + ')';
+}
+
+export function pageSectionText(s: Snapshot, p: DocPage, topic: string): string | undefined {
+  const t = topic.trim().toLowerCase().replace(/^#/, '');
+  const x = p.sections.find((y) => y.id === t || y.title.toLowerCase() === t)
+    ?? p.sections.find((y) => (y.id + ' ' + y.title).toLowerCase().includes(t));
+  return x ? x.markdown + '\n\nSource: ' + p.url + '#' + x.id + ' (snapshot of ' + snapshotDate(s) + ')' : undefined;
 }
 
 // ---------- The contract ----------

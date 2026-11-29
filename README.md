@@ -9,7 +9,7 @@ Give your coding assistant the Learn API's own guide, contract and verified Buil
 | Tool | Needs your key | What it does |
 | --- | --- | --- |
 | `learn_kits`, `learn_kit` | no | The Build with Learn kits: each kit's prompt word for word, what the finished app should show, and its finished checkpoint folder. |
-| `learn_guide` | no | The Learn integration guide, whole or by topic, and its runnable examples; with `page: "performance"`, the performance page (what to expect from turn times, and how to design the wait). |
+| `learn_guide` | no | The Learn integration guide, whole or by topic, and its runnable examples; with `page: "performance"`, `"pricing"` or `"security"`, the developer site's performance page (turn times and the wait), pricing page (both APIs) and integration security page, also as `learn://page/{page}`. |
 | `learn_contract` | no | The OpenAPI contract: every operation, or one operation with its schemas filled in. |
 | `learn_starter_file` | no | One file of a kit's checkpoint folder in `learn-tutor-starter` (MIT). |
 | `learn_test_turn` | yes | One real test turn, with the cost stated first and your agreement required. |
@@ -159,7 +159,7 @@ The server keeps its test learner and session ids (never the key) in `~/.forever
 
 ## The docs inside
 
-The guide, the performance page, the contract, examples and kits are a dated snapshot of the developer site, bundled with each release of this package. The `learn://snapshot` resource says when it was taken. The live guide is always at https://developers.foreverlearning.ai/docs/learn/.
+The guide, the performance, pricing and security pages, the contract, examples and kits are a dated snapshot of the developer site, bundled with each release of this package. The `learn://snapshot` resource says when it was taken. The live guide is always at https://developers.foreverlearning.ai/docs/learn/.
 
 ## Develop
 
