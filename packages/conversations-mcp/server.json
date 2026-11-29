@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "ai.foreverlearning/conversations",
   "title": "Conversations API",
-  "description": "Build conversation practice into your app: docs, verified kits and a capped test turn.",
-  "version": "0.1.10",
+  "description": "Realistic conversation practice for your app: the Conversations API guide, contract and kits.",
+  "version": "0.1.11",
   "websiteUrl": "https://developers.foreverlearning.ai/",
   "repository": {
     "url": "https://github.com/foreverlearning-engineering/learn-mcp",
