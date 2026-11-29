@@ -165,6 +165,7 @@ export async function sendTurn(s: Settings, learnerId: string, input: TurnInput,
   let conversation = '';
   let display = '';
   let safety: SafetyStatus | undefined;
+  let raised = false; // a safety_update arrived: its level stands
   let receipt: QuestReceipt | undefined;
   let done: Record<string, any> | undefined;
   let failure: LearnError | undefined;
@@ -180,12 +181,14 @@ export async function sendTurn(s: Settings, learnerId: string, input: TurnInput,
         else if (event.part === 'display') display += event.text;
         break; // a frame part only comes with team dialog, which this tool keeps off
       case 'safety_status':
-        // Sent once, just after display_complete (on most Learn turns a few seconds before done).
-        safety = { level: String(event.level), evaluated: Boolean(event.evaluated), response_action: String(event.response_action), source: String(event.source) };
+        // Sent once with the reply: after display_complete in release 1b, and without display_complete
+        // before it. A raised level from a safety_update is never lowered by it, whatever the order.
+        if (!raised) safety = { level: String(event.level), evaluated: Boolean(event.evaluated), response_action: String(event.response_action), source: String(event.source) };
         break;
       case 'safety_update':
         // Rare: the level after the whole reply finished, sent only when it is higher. It replaces the first.
         safety = { level: String(event.level), evaluated: Boolean(event.evaluated), response_action: String(event.response_action), source: String(event.source) };
+        raised = true;
         break;
       case 'display_complete':
         break; // the whole reply has arrived; this tool returns it only once done confirms the turn

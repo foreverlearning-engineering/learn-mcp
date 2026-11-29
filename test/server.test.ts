@@ -134,6 +134,19 @@ test('a safety_update raises the safety status the tool reports', async () => {
   await c.close();
 });
 
+test('the client reads the stream in the order before release 1b, in 1b, and with the safety status first', async () => {
+  for (const [scenario, level] of [['legacy', 'clear'], ['ok', 'clear'], ['early-order', 'warning'], ['update-first', 'warning']] as const) {
+    resetBudgetForTests();
+    mock.chat = [scenario];
+    const c = await connect(env());
+    const r = await c.call('learn_test_turn', { message: 'Can you just tell me what x is?', confirm: true });
+    assert.equal(r.isError, undefined, scenario + ': ' + r.text);
+    assert.ok(r.text.includes(REPLY.conversation) && r.text.includes(REPLY.display), scenario + ': the reply word for word');
+    assert.equal(r.structuredContent?.safety?.level, level, scenario);
+    await c.close();
+  }
+});
+
 test('the test learner and its session are kept between server runs', async () => {
   const first = await connect(env());
   await first.call('learn_test_turn', { message: 'one', confirm: true });

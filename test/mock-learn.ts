@@ -9,6 +9,9 @@ export const TEST_KEY = 'fl_test_' + 'a1b2c3d4'.repeat(8);
 export type ChatScenario =
   | 'ok'
   | 'raised' // a safety_update (warning) after the safety status, before quest_receipt (Learn early release)
+  | 'legacy' // the order before release 1b: no display_complete, the safety status after the reply
+  | 'early-order' // the safety status before the reply, a safety_update after display_complete
+  | 'update-first' // a safety_update (warning) arriving before the safety status (clear)
   | 'error-event'
   | 'no-done'
   | 'mismatch'
@@ -85,6 +88,11 @@ export async function startMock(): Promise<Mock> {
       const done = { type: 'done', sessionId: session, stopReason: 'end_turn', commercial: { billable_units: 1, charge: { amount_micro_usd: 50000, currency: 'USD' }, settlement: 'settled', request_id: requestId, listing: 'learn', band: 'b', rate_version: 'r' } };
       switch (scenario) {
         case 'ok': return sse(res, [...head, ...tail, done]);
+        case 'legacy': return sse(res, [...head.filter((e) => e.type !== 'display_complete'), ...tail, done]);
+        case 'early-order': return sse(res, [head[0], tail[0], ...head.slice(1),
+          { type: 'safety_update', schema_version: 1, evaluated: true, level: 'warning', response_action: 'support', source: 'governed_turn' }, tail[1], done]);
+        case 'update-first': return sse(res, [...head,
+          { type: 'safety_update', schema_version: 1, evaluated: true, level: 'warning', response_action: 'support', source: 'governed_turn' }, ...tail, done]);
         case 'raised': return sse(res, [...head, tail[0],
           { type: 'safety_update', schema_version: 1, evaluated: true, level: 'warning', response_action: 'support', source: 'governed_turn' }, tail[1], done]);
         case 'error-event': return sse(res, [head[0], { type: 'error', error: true, code: 'GENERATION_FAILED', message: 'The turn failed.', request_id: requestId }]);
