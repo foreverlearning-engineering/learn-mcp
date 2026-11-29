@@ -8,6 +8,8 @@ export const TEST_KEY = 'fl_test_' + 'a1b2c3d4'.repeat(8);
 
 export type ChatScenario =
   | 'ok'
+  | 'early' // developer runtime 2026.11.29.1: safety_status before the content
+  | 'early-raised' // the same, then a safety_update (warning) after display_complete
   | 'error-event'
   | 'no-done'
   | 'mismatch'
@@ -84,6 +86,9 @@ export async function startMock(): Promise<Mock> {
       const done = { type: 'done', sessionId: session, stopReason: 'end_turn', commercial: { billable_units: 1, charge: { amount_micro_usd: 50000, currency: 'USD' }, settlement: 'settled', request_id: requestId, listing: 'learn', band: 'b', rate_version: 'r' } };
       switch (scenario) {
         case 'ok': return sse(res, [...head, ...tail, done]);
+        case 'early': return sse(res, [head[0], tail[0], ...head.slice(1), tail[1], done]);
+        case 'early-raised': return sse(res, [head[0], tail[0], ...head.slice(1),
+          { type: 'safety_update', schema_version: 1, evaluated: true, level: 'warning', response_action: 'support', source: 'governed_turn' }, tail[1], done]);
         case 'error-event': return sse(res, [head[0], { type: 'error', error: true, code: 'GENERATION_FAILED', message: 'The turn failed.', request_id: requestId }]);
         case 'no-done': return sse(res, [...head, ...tail]);
         case 'mismatch': return sse(res, [...head, ...tail, { ...done, commercial: { ...done.commercial, request_id: 'req_other' } }]);
