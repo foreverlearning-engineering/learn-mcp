@@ -3,7 +3,7 @@
   "name": "ai.foreverlearning/learn",
   "title": "Learn API",
   "description": "Build Learn's learning system into your app: docs, verified kits and a capped test turn.",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "websiteUrl": "https://developers.foreverlearning.ai/",
   "repository": {
     "url": "https://github.com/foreverlearning-engineering/learn-mcp",
@@ -14,7 +14,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@foreverlearning/learn-mcp",
-      "version": "0.1.6",
+      "version": "0.1.7",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
