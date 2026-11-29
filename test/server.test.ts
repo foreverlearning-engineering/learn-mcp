@@ -123,20 +123,8 @@ test('a confirmed turn returns the reply word for word, with its safety status a
   await c.close();
 });
 
-test('the early-release order (safety_status before the reply) returns the same result', async () => {
-  mock.chat = ['early'];
-  const c = await connect(env());
-  const r = await c.call('learn_test_turn', { message: 'Can you just tell me what x is?', confirm: true });
-  assert.equal(r.isError, undefined, r.text);
-  assert.ok(r.text.includes(REPLY.conversation), 'conversation part verbatim');
-  assert.ok(r.text.includes(REPLY.display), 'display part verbatim');
-  assert.match(r.text, /Safety: clear/);
-  assert.match(r.text, /1 turn · \$0\.05 · settled · request req_mock_1/);
-  await c.close();
-});
-
 test('a safety_update raises the safety status the tool reports', async () => {
-  mock.chat = ['early-raised'];
+  mock.chat = ['raised'];
   const c = await connect(env());
   const r = await c.call('learn_test_turn', { message: 'I feel awful about this test.', confirm: true });
   assert.equal(r.isError, undefined, r.text);

@@ -180,7 +180,7 @@ export async function sendTurn(s: Settings, learnerId: string, input: TurnInput,
         else if (event.part === 'display') display += event.text;
         break; // a frame part only comes with team dialog, which this tool keeps off
       case 'safety_status':
-        // Sent once: before the reply on a Learn turn released early, otherwise after display_complete.
+        // Sent once, just after display_complete (on most Learn turns a few seconds before done).
         safety = { level: String(event.level), evaluated: Boolean(event.evaluated), response_action: String(event.response_action), source: String(event.source) };
         break;
       case 'safety_update':
