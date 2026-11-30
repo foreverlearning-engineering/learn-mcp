@@ -3,8 +3,15 @@
   "name": "ai.foreverlearning/learn",
   "title": "Learn API",
   "description": "Learning system for your app on our Cognitive OS, with memory and safety: guide, contract and kits.",
-  "version": "0.1.14",
+  "version": "0.1.15",
   "websiteUrl": "https://developers.foreverlearning.ai/",
+  "icons": [
+    {
+      "src": "https://developers.foreverlearning.ai/media/brand/brand-emblem-app.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    }
+  ],
   "repository": {
     "url": "https://github.com/foreverlearning-engineering/learn-mcp",
     "source": "github"

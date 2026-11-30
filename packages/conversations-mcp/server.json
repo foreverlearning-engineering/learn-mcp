@@ -3,8 +3,15 @@
   "name": "ai.foreverlearning/conversations",
   "title": "Conversations API",
   "description": "Conversation practice on our Cognitive OS: characters, a Coach, feedback and safety. Guide and kits.",
-  "version": "0.1.14",
+  "version": "0.1.15",
   "websiteUrl": "https://developers.foreverlearning.ai/",
+  "icons": [
+    {
+      "src": "https://developers.foreverlearning.ai/media/brand/brand-emblem-app.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    }
+  ],
   "repository": {
     "url": "https://github.com/foreverlearning-engineering/learn-mcp",
     "source": "github",
