@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "ai.foreverlearning/learn",
   "title": "Learn API",
-  "description": "Learner-safe AI tutoring for your app: the Learn API guide, contract and verified starter kits.",
-  "version": "0.1.11",
+  "description": "Learning system for your app on our Cognitive OS, with memory and safety: guide, contract and kits.",
+  "version": "0.1.12",
   "websiteUrl": "https://developers.foreverlearning.ai/",
   "repository": {
     "url": "https://github.com/foreverlearning-engineering/learn-mcp",

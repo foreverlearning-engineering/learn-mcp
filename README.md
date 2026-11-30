@@ -1,5 +1,7 @@
 # Learn API for coding assistants
 
+The learning system you build into your app, running on our Cognitive Operating System. Four kinds of help, learner memory and safety come built in, with every word checked first.
+
 Give your coding assistant the Learn API's own guide, contract and verified Build with Learn kits, plus a test turn with your own key.
 
 `@foreverlearning/learn-mcp` is an MCP server. Ask your assistant to "add a tutor to this app", and it can read how the Learn API works, follow a kit whose prompt we verify before we publish it, and send one test turn with your key to show you Learn's reply.

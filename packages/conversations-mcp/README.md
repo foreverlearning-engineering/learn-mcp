@@ -1,5 +1,7 @@
 # Conversations API for coding assistants (MCP server)
 
+Realistic conversation practice for your app, running on our Cognitive Operating System. Characters hold their own positions and feelings, with a Coach, three levels of feedback and safety on every turn.
+
 Put a conversation practice room inside your product with the **Conversations API**, with your coding assistant's help. This MCP server gives the assistant the API's own developer documentation: the integration guide and its runnable examples, the OpenAPI contract, and the **Build with Conversations** kits. Every answer is the published text itself, so the assistant builds from what the API actually does.
 
 The Conversations API runs the practice room: one to five characters who respond in character and to the whole conversation, a Coach that answers with every turn in its own channel, a safety status on every turn, and a debrief and Insights after. The complete reply comes back to your application.
