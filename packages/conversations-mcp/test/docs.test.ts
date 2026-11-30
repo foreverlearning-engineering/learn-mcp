@@ -160,8 +160,9 @@ test('the docs tools: one kit tool, search, and the starter file tool; conversat
   assert.match(describe('conversations_guide'), /Answer only from what it says/);
   assert.ok(describe('conversations_guide').includes('snapshot of ' + snapshot.taken_at.slice(0, 10) + ', conversations-mcp ' + SERVER_VERSION));
   assert.match(describe('conversations_contract'), /For how and why to use an operation, use conversations_guide\./);
-  assert.equal(describe('conversations_search'), "Search the Conversations API docs by plain words when you don't know the topic id or operation name. Returns matching guide sections, pages, contract operations, examples and kits, each with the call that reads it.");
-  assert.equal(describe('conversations_starter_file'), "List or read the files of a kit's finished checkpoint folder in conversations-room-starter (MIT). With only kit, list the folder's files; with path, read one file. The kit itself (prompt, check) is in conversations_kit.");
+  assert.match(describe('conversations_guide'), /Runnable examples are here; a kit's finished code is in conversations_starter_file\./);
+  assert.equal(describe('conversations_search'), "Search the Conversations API docs by plain words. Returns matching guide sections, pages, contract operations, examples and kits, each with the call that reads it. Use it when you don't know where something lives; when you do, call the specific tool directly.");
+  assert.equal(describe('conversations_starter_file'), "List or read the files of a kit's finished checkpoint folder in conversations-room-starter (MIT). These are a kit's finished checkpoint files; the guide's standalone runnable examples are in conversations_guide. With only kit, list the folder's files; with path, read one file. The kit itself (prompt, check) is in conversations_kit.");
   for (const t of tools) assert.doesNotMatch(JSON.stringify(t), /conversations_kits/, t.name);
   assert.doesNotMatch(instructions(snapshot), /conversations_kits/);
   const list = await c.call('conversations_kit');

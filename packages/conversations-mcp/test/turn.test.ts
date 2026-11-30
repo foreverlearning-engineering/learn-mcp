@@ -86,7 +86,7 @@ test('the cost comes first: without confirm, nothing at all is sent', async () =
   assert.match(plan.text, /^Not sent yet/);
   assert.match(plan.text, /\$0\.03/);
   assert.match(plan.text, /3¢ per text turn/);
-  assert.match(plan.text, /fifty free text attempts and spends no money/, 'a test assignment uses a free attempt');
+  assert.match(plan.text, /100 free text attempts and spends no money/, 'a test assignment uses a free attempt');
   assert.match(plan.text, /live assignment spends real money/);
   assert.match(plan.text, /an attempt counts even if the turn fails after dispatch/);
   assert.match(plan.text, /closeout is charged like a turn/);

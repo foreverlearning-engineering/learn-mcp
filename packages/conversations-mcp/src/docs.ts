@@ -52,6 +52,7 @@ export function registerDocs(server: McpServer, s: Snapshot): void {
   server.registerTool('conversations_guide', {
     title: 'Conversations API integration guide',
     description: 'Read the Conversations API integration guide (snapshot of ' + date + ', conversations-mcp ' + SERVER_VERSION + '), whole or by topic, or one of its runnable examples. '
+      + 'Runnable examples are here; a kit\'s finished code is in conversations_starter_file. '
       + 'Use it for any question about putting a conversation practice room inside a product: choosing a room and its characters, preparing a session, the opening and each turn, '
       + 'accepting a turn only on its final done event, the characters\' faces and presence, the Coach, the safety status, closing a session and reading the debrief and Insights, optional voices, export and deletion, and the price. '
       + 'For exact request and response fields, use conversations_contract. Answer only from what it says; if it does not cover something, say so instead of guessing. '
@@ -143,7 +144,7 @@ export function registerDocs(server: McpServer, s: Snapshot): void {
 
   server.registerTool('conversations_starter_file', {
     title: 'Files of a kit checkpoint',
-    description: "List or read the files of a kit's finished checkpoint folder in conversations-room-starter (MIT). With only kit, list the folder's files; with path, read one file. The kit itself (prompt, check) is in conversations_kit.",
+    description: "List or read the files of a kit's finished checkpoint folder in conversations-room-starter (MIT). These are a kit's finished checkpoint files; the guide's standalone runnable examples are in conversations_guide. With only kit, list the folder's files; with path, read one file. The kit itself (prompt, check) is in conversations_kit.",
     inputSchema: z.object({
       kit: z.string().max(200).describe('The kit id, for example "01-first-room".'),
       path: z.string().max(300).optional().describe('A file path inside the kit folder, for example "conversations.ts" or "public/app.js". Leave it out to list the folder\'s files.'),
@@ -164,7 +165,7 @@ export function registerDocs(server: McpServer, s: Snapshot): void {
 
   server.registerTool('conversations_search', {
     title: 'Search the Conversations API docs',
-    description: "Search the Conversations API docs by plain words when you don't know the topic id or operation name. Returns matching guide sections, pages, contract operations, examples and kits, each with the call that reads it.",
+    description: "Search the Conversations API docs by plain words. Returns matching guide sections, pages, contract operations, examples and kits, each with the call that reads it. Use it when you don't know where something lives; when you do, call the specific tool directly.",
     inputSchema: z.object({
       query: z.string().min(1).max(200).describe('Plain words, for example "debrief", "what changed" or "conversationChat".'),
     }),

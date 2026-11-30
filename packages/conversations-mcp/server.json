@@ -3,7 +3,7 @@
   "name": "ai.foreverlearning/conversations",
   "title": "Conversations API",
   "description": "Conversation practice on our Cognitive OS: characters, a Coach, feedback and safety. Guide and kits.",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "websiteUrl": "https://developers.foreverlearning.ai/",
   "repository": {
     "url": "https://github.com/foreverlearning-engineering/learn-mcp",
@@ -15,7 +15,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@foreverlearning/conversations-mcp",
-      "version": "0.1.10",
+      "version": "0.1.13",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"

@@ -3,7 +3,7 @@
   "name": "ai.foreverlearning/learn",
   "title": "Learn API",
   "description": "Learning system for your app on our Cognitive OS, with memory and safety: guide, contract and kits.",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "websiteUrl": "https://developers.foreverlearning.ai/",
   "repository": {
     "url": "https://github.com/foreverlearning-engineering/learn-mcp",
@@ -14,7 +14,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@foreverlearning/learn-mcp",
-      "version": "0.1.10",
+      "version": "0.1.13",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"

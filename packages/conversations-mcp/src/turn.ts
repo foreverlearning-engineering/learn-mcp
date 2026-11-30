@@ -59,7 +59,7 @@ function noKey(env: NodeJS.ProcessEnv, missing: string): string {
 export function costLine(where: Environment): string {
   const money = where === 'live'
     ? 'On this host (production, or any host but staging) the cost depends on the key\'s assignment, which this tool cannot read: '
-      + 'a test assignment uses one of the workspace\'s fifty free text attempts and spends no money; a live assignment spends real money, ' + dollars(TEXT_TURN_MICRO_USD) + ' (' + PRICE_LINE + '). '
+      + 'a test assignment uses one of the workspace\'s 100 free text attempts and spends no money; a live assignment spends real money, ' + dollars(TEXT_TURN_MICRO_USD) + ' (' + PRICE_LINE + '). '
       + 'The developer sees which theirs is under My APIs in the developer console.'
     : 'On staging no real money is spent: the turn is paid from the workspace\'s staging credit, ' + dollars(TEXT_TURN_MICRO_USD) + ' (' + PRICE_LINE + '), or uses one free text attempt if the key\'s assignment is in test mode.';
   return money + ' A turn spends its money or its attempt when it is sent: an attempt counts even if the turn fails after dispatch, and money for a turn seen to fail before any reply is shown is released. '
@@ -144,7 +144,7 @@ export function receiptLines(m: Meter | null, where: Environment, requestId: str
   const charged = amount > 0
     ? (where === 'live' ? 'Charged: ' + dollars(amount) + ' from your workspace balance (real money).' : 'Charged: ' + dollars(amount) + ' to the workspace\'s staging credit (no real money).')
     : units > 0
-      ? 'No money charged: this key\'s assignment is in test mode, so the turn used one of the workspace\'s free text attempts (fifty per workspace; they never reset).'
+      ? 'No money charged: this key\'s assignment is in test mode, so the turn used one of the workspace\'s free text attempts (100 per workspace; they never reset).'
       : 'Not charged (a turn at the critical safety level is not charged).';
   return { receipt, charged };
 }
@@ -167,7 +167,7 @@ export function registerTurnTools(server: McpServer, env: NodeJS.ProcessEnv = pr
     description: 'Send ONE real test turn to the Conversations API with the developer\'s own key (from this server\'s environment): the room\'s opening, or one message from the user. '
       + 'It uses one stable test user and one practice session for this project, in a ready-made room (default "' + DEFAULT_ROOM_TITLE + '"), and returns each character\'s line, the Coach\'s note, the safety status and the receipt exactly as written. '
       + 'A session starts with the room\'s opening (opening: true); a message is sent only after it. '
-      + 'Cost: on a test assignment, one of the workspace\'s fifty free text attempts and no money; on a live assignment, real money at ' + PRICE_LINE + '; on staging, staging credit and no real money. The opening is a turn. '
+      + 'Cost: on a test assignment, one of the workspace\'s 100 free text attempts and no money; on a live assignment, real money at ' + PRICE_LINE + '; on staging, staging credit and no real money. The opening is a turn. '
       + 'On a production host this tool cannot tell a test key from a live one, so it refuses to send unless allow_live is true. '
       + 'Preparing the session adds no charge. This tool never ends a session; opening a second session for the same test user closes the first with a closeout, charged like a turn. '
       + 'First call it without confirm to see the exact cost, tell the developer, and call again with confirm: true only after they agree in the conversation. '

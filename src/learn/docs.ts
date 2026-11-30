@@ -52,6 +52,7 @@ export function registerDocs(server: McpServer, s: Snapshot): void {
   server.registerTool('learn_guide', {
     title: 'Learn integration guide',
     description: 'Read the Learn API integration guide (snapshot of ' + date + ', learn-mcp ' + SERVER_VERSION + '), whole or by topic, or one of its runnable examples. '
+      + 'Runnable examples are here; a kit\'s finished code is in learn_starter_file. '
       + 'Use it for any question about building with the Learn API: preparing a session, the four kinds of help, sending a turn and accepting it only on its final done event, '
       + 'the safety status, receipts, errors and recovery. For exact request and response fields, use learn_contract. Answer only from what it says; if it does not cover something, say so instead of guessing. '
       + 'Topics: ' + topics.map((t) => t.id).join(', ') + '. Examples: ' + s.examples.map((e) => e.name).join(', ') + '.'
@@ -133,7 +134,7 @@ export function registerDocs(server: McpServer, s: Snapshot): void {
 
   server.registerTool('learn_starter_file', {
     title: 'Files of a kit checkpoint',
-    description: "List or read the files of a kit's finished checkpoint folder in learn-tutor-starter (MIT). With only kit, list the folder's files; with path, read one file. The kit itself (prompt, check) is in learn_kit.",
+    description: "List or read the files of a kit's finished checkpoint folder in learn-tutor-starter (MIT). These are a kit's finished checkpoint files; the guide's standalone runnable examples are in learn_guide. With only kit, list the folder's files; with path, read one file. The kit itself (prompt, check) is in learn_kit.",
     inputSchema: z.object({
       kit: z.string().max(200).describe('The kit id, for example "01-first-tutor".'),
       path: z.string().max(300).optional().describe('A file path inside the kit folder, for example "learn.ts" or "public/app.js". Leave it out to list the folder\'s files.'),
@@ -154,7 +155,7 @@ export function registerDocs(server: McpServer, s: Snapshot): void {
 
   server.registerTool('learn_search', {
     title: 'Search the Learn docs',
-    description: "Search the Learn API docs by plain words when you don't know the topic id or operation name. Returns matching guide sections, pages, contract operations, examples and kits, each with the call that reads it.",
+    description: "Search the Learn API docs by plain words. Returns matching guide sections, pages, contract operations, examples and kits, each with the call that reads it. Use it when you don't know where something lives; when you do, call the specific tool directly.",
     inputSchema: z.object({
       query: z.string().min(1).max(200).describe('Plain words, for example "photo upload", "what changed" or "developerChat".'),
     }),

@@ -401,8 +401,9 @@ test('the docs tools: one kit tool, search, and the starter file tool; learn_kit
   assert.match(describe('learn_guide'), /Answer only from what it says/);
   assert.match(describe('learn_guide'), new RegExp('snapshot of ' + snapshot.taken_at.slice(0, 10) + ', learn-mcp ' + SERVER_VERSION.replace(/\./g, '\\.')));
   assert.match(describe('learn_contract'), /For how and why to use an operation, use learn_guide\./);
-  assert.equal(describe('learn_search'), "Search the Learn API docs by plain words when you don't know the topic id or operation name. Returns matching guide sections, pages, contract operations, examples and kits, each with the call that reads it.");
-  assert.match(describe('learn_starter_file'), /^List or read the files of a kit's finished checkpoint folder in learn-tutor-starter \(MIT\)\. With only kit, list the folder's files; with path, read one file\. The kit itself \(prompt, check\) is in learn_kit\.$/);
+  assert.match(describe('learn_guide'), /Runnable examples are here; a kit's finished code is in learn_starter_file\./);
+  assert.equal(describe('learn_search'), "Search the Learn API docs by plain words. Returns matching guide sections, pages, contract operations, examples and kits, each with the call that reads it. Use it when you don't know where something lives; when you do, call the specific tool directly.");
+  assert.match(describe('learn_starter_file'), /^List or read the files of a kit's finished checkpoint folder in learn-tutor-starter \(MIT\)\. These are a kit's finished checkpoint files; the guide's standalone runnable examples are in learn_guide\. With only kit, list the folder's files; with path, read one file\. The kit itself \(prompt, check\) is in learn_kit\.$/);
   for (const t of tools) assert.doesNotMatch(JSON.stringify(t), /learn_kits/, t.name + ' names learn_kits');
   assert.doesNotMatch(c.client.getInstructions() ?? '', /learn_kits/);
   assert.match(c.client.getInstructions() ?? '', /learn_search/);

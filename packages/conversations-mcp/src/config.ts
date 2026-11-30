@@ -1,7 +1,7 @@
 // Settings that are facts about the Conversations API, kept in one place so each one changes once.
 
 export const SERVER_NAME = 'conversations';
-export const SERVER_VERSION = '0.1.10';
+export const SERVER_VERSION = '0.1.13';
 export const USER_AGENT = 'conversations-mcp/' + SERVER_VERSION;
 
 // The interface version every request names (FL-API-Version).
@@ -12,7 +12,7 @@ export const API_VERSION = '2026-12-01';
 export const DEFAULT_BASE_URL = 'https://developers-api.foreverlearning.ai/v1';
 export const STAGING_BASE_URL = 'https://developers-api-staging.foreverlearning.ai/v1';
 
-// The live price, as the public copy says it. Since 2026-11-24 production serves fifty free text
+// The live price, as the public copy says it. Since 2026-11-29 production serves 100 free text
 // attempts per workspace on test assignments; a live assignment pays this price. The opening and the
 // closeout are turns too.
 export const PRICE_LINE = '3¢ per text turn';
