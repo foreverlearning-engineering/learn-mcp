@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "ai.foreverlearning/learn",
   "title": "Learn API",
-  "description": "Learning system for your app on our Cognitive OS, with memory and safety: guide, contract and kits.",
-  "version": "0.1.15",
+  "description": "The learning system for your app: tutoring with memory and safety on our Cognitive Operating System.",
+  "version": "0.1.16",
   "websiteUrl": "https://developers.foreverlearning.ai/",
   "icons": [
     {
