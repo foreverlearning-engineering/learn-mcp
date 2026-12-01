@@ -1,6 +1,6 @@
 {
  "schema": "conversations-mcp.snapshot.v1",
- "taken_at": "2026-11-30T16:15:32.330Z",
+ "taken_at": "2026-12-01T22:59:54.047Z",
  "sources": {
   "docs_read_from": "https://developers.foreverlearning.ai",
   "links_point_to": "https://developers.foreverlearning.ai",
@@ -27,6 +27,11 @@
     "id": "characters",
     "title": "Show how each character responds (optional)",
     "markdown": "## Show how each character responds (optional)\n\nEvery saved turn includes `characters`, one entry per cast member, so your app can change a portrait or show an empty seat. Using them is optional; nothing else depends on them.\n\n- `presence` is `present`, `stepped_away` or `left`. Characters can step out and return, and someone pushed too far can leave for the rest of the session.\n- `expression_group` is the simpler set: `steady_and_engaged`, `more_open`, `more_careful`, `more_strained` or `participating_less`. Five portraits per character are enough.\n- `expression` is the detailed state, one of 16, for finer portraits. Each belongs to one group, listed in the OpenAPI.\n\nBoth are `null` when no expression was reported, including during a safety moment: show the neutral portrait. These are simulated cast responses, not a reading of a real person. Show them as faces or cues rather than labels, so your users practice reading people."
+   },
+   {
+    "id": "safety",
+    "title": "Safety and a path to a person",
+    "markdown": "## Safety and a path to a person\n\nShow the safety status with each reply, apart from the conversation. A Conversations turn shows `clear` with the action `none`, or `watch` or `critical` with the action `support`. `unknown` means the turn was not evaluated, and is never an all-clear. The contract also defines the level `warning` and the action `escalate`. This release does not send them; if you receive `warning`, bring your support path forward, and handle `escalate` as you handle `critical`.\n\nYour product owns the human handoff:\n\n- **The user asks.** Keep a “Flag this reply” or “Talk to a person” control beside every reply, whatever the level, and keep it within reach when the user has chosen `raw`. A user should never have to argue with a character, or the Coach, before reaching a person.\n- **A safety signal.** At `watch`, keep your support path within reach. At `critical`, offer your human escalation path beside the reply. The optional safety webhook carries Conversations turns too: the same signed events, set up once in the console, described under [the optional safety webhook](https://developers.foreverlearning.ai/docs/learn/#safety-webhook).\n\nGive the person the turn’s `request_id`, `session_id` and `ordinal`, the saved `conversation_turn` with the turns before it, its safety status and its `done` receipt. Never tell a user that a person has been told until one has. Who may read a user’s practice, and with what consent, is your product’s decision; export and deletion are in [Provide export and deletion](https://developers.foreverlearning.ai/docs/conversation-practice/#privacy)."
    },
    {
     "id": "reads",

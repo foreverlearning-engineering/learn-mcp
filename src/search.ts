@@ -15,6 +15,7 @@ interface Doc {
   note?: string; // shown as the excerpt when nothing in the body matches; not searched
   call: string;
   order: number; // a tie-break: guide first, then pages, contract, kits, examples, files
+  logAt?: number; // a changelog entry's place on the page, newest first (0 is the newest entry)
 }
 
 const STOP = new Set(('a an and are as at be by can do does for from get how i if in into is it its me my of on or our so that the '
@@ -38,6 +39,14 @@ const PAGE_NAMES: Record<string, string> = { performance: 'Performance', pricing
 // A question about what changed, what is new or which version belongs to the changelog: query terms that
 // start with one of these lift the changelog page and its entries above pages that merely use the word.
 const CHANGELOG_WORDS = ['chang', 'new', 'updat', 'histor', 'releas', 'version', 'latest'];
+// A newer changelog entry on the same subject as an older one (their titles share at least two words and
+// two thirds of the shorter title's words, as "100 free attempts ..." and "Fifty free attempts ...") supersedes
+// it: when a query finds both, the newer one ranks just above the older, so the current fact comes first.
+function supersedes(newer: string[], older: string[]): boolean {
+  const a = new Set(newer.filter((w) => !STOP.has(w))), b = new Set(older.filter((w) => !STOP.has(w)));
+  const shared = [...a].filter((w) => b.has(w)).length;
+  return shared >= 2 && shared * 3 >= Math.min(a.size, b.size) * 2;
+}
 const pageName = (id: string) => PAGE_NAMES[id] ?? id.charAt(0).toUpperCase() + id.slice(1);
 
 // A section's ### headings count as headings; everything else is body.
@@ -49,7 +58,7 @@ function split(markdown: string): { headings: string; body: string } {
   };
 }
 
-const cache = new WeakMap<Snapshot, (Doc & { headTok: string[]; bodyTok: string[] })[]>();
+const cache = new WeakMap<Snapshot, (Doc & { headTok: string[]; bodyTok: string[]; titleTok: string[] })[]>();
 function index(s: Snapshot) {
   let docs = cache.get(s);
   if (docs) return docs;
@@ -61,10 +70,10 @@ function index(s: Snapshot) {
   for (const p of docPages(s)) {
     const contents = p.sections.map((x) => x.title + (p.id === 'changelog' ? ' (' + (split(x.markdown).body.trim().split('\n')[0] ?? '') + ')' : '')).join('; ');
     list.push({ kind: 'guide page', title: pageName(p.id) + ': ' + p.title, ids: [p.id], head: pageName(p.id) + ' ' + p.title, body: [p.lead, p.intro].filter(Boolean).join('\n'), note: 'Sections: ' + contents, call: call('learn_guide', { page: p.id }), order: 1 });
-    for (const x of p.sections) {
+    p.sections.forEach((x, i) => {
       const { headings, body } = split(x.markdown);
-      list.push({ kind: pageName(p.id).toLowerCase() + ' page section', title: pageName(p.id) + ': ' + x.title, ids: [x.id], head: pageName(p.id) + ' ' + x.title + '\n' + headings, body, call: call('learn_guide', { page: p.id, topic: x.id }), order: 1.5 });
-    }
+      list.push({ kind: pageName(p.id).toLowerCase() + ' page section', title: pageName(p.id) + ': ' + x.title, ids: [x.id], head: pageName(p.id) + ' ' + x.title + '\n' + headings, body, call: call('learn_guide', { page: p.id, topic: x.id }), order: 1.5, ...(p.id === 'changelog' ? { logAt: i } : {}) });
+    });
   }
   for (const r of operations(s)) {
     const name = r.operationId || r.method + ' ' + r.path;
@@ -83,7 +92,7 @@ function index(s: Snapshot) {
   for (const [path, kits] of byPath) {
     list.push({ kind: 'checkpoint file', title: path, ids: [path, path.split('/').pop() as string], head: path, body: '', note: 'In the finished checkpoint folder of ' + (kits.length === 1 ? 'kit ' : 'kits ') + kits.join(', ') + '.', call: call('learn_starter_file', { kit: kits[0], path }), order: 5 });
   }
-  docs = list.map((d) => ({ ...d, headTok: tokens(d.head), bodyTok: tokens(d.body) }));
+  docs = list.map((d) => ({ ...d, headTok: tokens(d.head), bodyTok: tokens(d.body), titleTok: tokens(d.title.replace(/^[^:]*: /, '')) }));
   cache.set(s, docs);
   return docs;
 }
@@ -133,6 +142,16 @@ export function searchDocs(s: Snapshot, query: string, limit = 8): SearchMatch[]
       score += asked * (d.kind === 'guide page' ? 9 : 6); // the whole changelog first, then its entries
     }
     if (score > 0) scored.push({ d, score, matched });
+  }
+  // The newest changelog entry on a subject ranks just above the older entries it supersedes. Oldest first,
+  // so a chain of updates on one subject keeps its order newest first.
+  const log = scored.filter((x) => x.d.logAt !== undefined).sort((a, b) => (b.d.logAt as number) - (a.d.logAt as number));
+  for (const old of log) {
+    for (const newer of log) {
+      if ((newer.d.logAt as number) >= (old.d.logAt as number) || !supersedes(newer.d.titleTok, old.d.titleTok)) continue;
+      newer.matched = Math.max(newer.matched, old.matched);
+      newer.score = Math.max(newer.score, old.score + 1);
+    }
   }
   scored.sort((a, b) => b.matched - a.matched || b.score - a.score || a.d.order - b.d.order);
   return scored.slice(0, limit).map(({ d }) => ({ kind: d.kind, title: d.title, excerpt: excerpt(d, terms), call: d.call }));

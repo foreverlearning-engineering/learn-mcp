@@ -203,6 +203,38 @@ test('conversations_search finds by plain words and names the call that reads ea
   await c.close();
 });
 
+test('conversations_search ranks the newest changelog entry on a subject above the entries it supersedes', () => {
+  const calls = (q: string, s = snapshot) => searchDocs(s, q).map((m) => m.call);
+  const entry = (id: string) => 'conversations_guide {"page":"changelog","topic":"' + id + '"}';
+  const newest = entry('100-free-attempts-with-learn-and-conversations'), fifty = entry('fifty-free-attempts-with-learn-and-conversations');
+  for (const q of ['free text attempts', 'free attempts', 'fifty free attempts']) {
+    const found = calls(q);
+    assert.ok(found.includes(newest) && found.includes(fifty), q + ' finds both entries');
+    assert.ok(found.indexOf(newest) < found.indexOf(fifty), q + ': the 100 entry ranks above the Fifty one');
+  }
+  assert.equal(calls('free text attempts')[0], newest, 'free text attempts: the current fact first');
+  // An unrelated newer entry is not lifted: "Failed turns resolve cleanly" still answers "failed turns" first.
+  assert.equal(calls('failed turns')[0], entry('failed-turns-resolve-cleanly'));
+  // A chain of updates on one subject keeps its order newest first, whatever the words matched.
+  const log = snapshot.pages!.find((p) => p.id === 'changelog')!;
+  const card = (id: string, title: string, body: string) => ({ id, title, markdown: '## ' + title + '\n\n' + body });
+  const chain = { ...snapshot, pages: snapshot.pages!.map((p) => p === log ? { ...log, sections: [
+    card('c', '300 free widget passes', 'Every workspace gets 300 passes.'),
+    card('b', '200 free widget passes', 'Every workspace gets 200 free widget passes for text and voice.'),
+    card('a', 'Free widget passes for text', 'Every workspace gets free widget passes for text, voice and video, free widget passes everywhere.'),
+  ] } : p) };
+  const order = calls('free widget passes text voice', chain).filter((x) => x.includes('"page":"changelog","topic"'));
+  assert.deepEqual(order, [entry('c'), entry('b'), entry('a')]);
+});
+
+test('the path to a person is in the bundled guide and found by search', async () => {
+  const section = snapshot.guide.sections.find((x) => x.id === 'safety');
+  assert.ok(section, 'the guide carries #safety');
+  assert.match(section!.markdown, /person/i);
+  for (const q of ['ask a person', 'path to a person']) assert.equal(searchDocs(snapshot, q)[0].call, 'conversations_guide {"topic":"safety"}', q);
+  assert.ok(searchDocs(snapshot, 'human review').some((m) => m.call === 'conversations_guide {"topic":"safety"}'), 'human review');
+});
+
 test('the changelog is a page: conversations_guide with page "changelog"', async () => {
   assert.deepEqual((snapshot.pages ?? []).map((p) => p.id), ['pricing', 'security', 'changelog']);
   const c = await connect();

@@ -3,7 +3,7 @@
   "name": "ai.foreverlearning/conversations",
   "title": "Conversations API",
   "description": "Realistic conversation practice for your app: characters, a Coach and feedback on our Cognitive OS.",
-  "version": "0.1.16",
+  "version": "0.1.17",
   "websiteUrl": "https://developers.foreverlearning.ai/",
   "icons": [
     {
@@ -22,7 +22,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@foreverlearning/conversations-mcp",
-      "version": "0.1.13",
+      "version": "0.1.17",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
