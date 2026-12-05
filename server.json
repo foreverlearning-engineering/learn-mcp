@@ -3,7 +3,7 @@
   "name": "ai.foreverlearning/learn",
   "title": "Learn API",
   "description": "The learning system for your app: tutoring with memory and safety on our Cognitive Operating System.",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "websiteUrl": "https://developers.foreverlearning.ai/",
   "icons": [
     {
@@ -21,7 +21,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@foreverlearning/learn-mcp",
-      "version": "0.1.17",
+      "version": "0.1.18",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"

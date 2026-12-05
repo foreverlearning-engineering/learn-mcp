@@ -47,6 +47,12 @@ function supersedes(newer: string[], older: string[]): boolean {
   const shared = [...a].filter((w) => b.has(w)).length;
   return shared >= 2 && shared * 3 >= Math.min(a.size, b.size) * 2;
 }
+// A query that names a code or field as one identifier with an underscore (SESSION_BUSY, concurrent_streams)
+// lifts the guide sections whose tables list it as a code of its own (`SESSION_BUSY`), such as the error codes,
+// above sections that only mention it. Contract, examples and kits are not lifted.
+const IDENT = /[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+/g;
+const tableLines = (body: string) => body.split('\n').filter((l) => /^\s*\|/.test(l)).join('\n');
+const namesIdent = (table: string, id: string) => table.toLowerCase().includes('`' + id.toLowerCase() + '`');
 const pageName = (id: string) => PAGE_NAMES[id] ?? id.charAt(0).toUpperCase() + id.slice(1);
 
 // A section's ### headings count as headings; everything else is body.
@@ -58,7 +64,7 @@ function split(markdown: string): { headings: string; body: string } {
   };
 }
 
-const cache = new WeakMap<Snapshot, (Doc & { headTok: string[]; bodyTok: string[]; titleTok: string[] })[]>();
+const cache = new WeakMap<Snapshot, (Doc & { headTok: string[]; bodyTok: string[]; titleTok: string[]; table: string })[]>();
 function index(s: Snapshot) {
   let docs = cache.get(s);
   if (docs) return docs;
@@ -95,7 +101,7 @@ function index(s: Snapshot) {
   for (const [path, kits] of byPath) {
     list.push({ kind: 'checkpoint file', title: path, ids: [path, path.split('/').pop() as string], head: path, body: '', note: 'In the finished checkpoint folder of ' + (kits.length === 1 ? 'kit ' : 'kits ') + kits.join(', ') + '.', call: call('conversations_starter_file', { kit: kits[0], path }), order: 5 });
   }
-  docs = list.map((d) => ({ ...d, headTok: tokens(d.head), bodyTok: tokens(d.body), titleTok: tokens(d.title.replace(/^[^:]*: /, '')) }));
+  docs = list.map((d) => ({ ...d, headTok: tokens(d.head), bodyTok: tokens(d.body), titleTok: tokens(d.title.replace(/^[^:]*: /, '')), table: tableLines(d.body) }));
   cache.set(s, docs);
   return docs;
 }
@@ -126,6 +132,7 @@ export function searchDocs(s: Snapshot, query: string, limit = 8): SearchMatch[]
   const terms = [...new Set(tokens(query).filter((t) => !STOP.has(t)))];
   if (!terms.length && !q) return [];
   const phrase = terms.join(' ');
+  const idents = [...new Set(query.match(IDENT) ?? [])];
   const scored = [];
   for (const d of index(s)) {
     let score = 0, matched = 0;
@@ -139,6 +146,7 @@ export function searchDocs(s: Snapshot, query: string, limit = 8): SearchMatch[]
       if (d.headTok.join(' ').includes(phrase)) score += 6;
       else if (d.bodyTok.join(' ').includes(phrase)) score += 2;
     }
+    if (idents.length && d.table && d.order <= 1.5) score += 10 * idents.filter((id) => namesIdent(d.table, id)).length;
     if (d.ids.some((id) => { const i = id.toLowerCase(); return i === q || i === q.replace(/\s+/g, '-'); })) { score += 20; matched = Math.max(matched, terms.length, 1); }
     if (score > 0 && d.call.includes('{"page":"changelog"')) {
       const asked = terms.filter((t) => CHANGELOG_WORDS.some((w) => t.startsWith(w))).length;

@@ -494,6 +494,17 @@ test('the path to a person is in the bundled guide and found by search', async (
   assert.ok(searchDocs(snapshot, 'human review').some((m) => m.call === 'learn_guide {"topic":"human-review"}'), 'human review');
 });
 
+test('a code a builder sees answers with the error codes first', async () => {
+  const errors = 'learn_guide {"topic":"errors"}';
+  for (const q of ['SESSION_BUSY', 'DEVELOPER_SANDBOX_LIMIT', 'MISUSE_COOLDOWN', 'concurrent_streams', 'DEVELOPER_MISUSE_REVIEW_REQUIRED', 'DEVELOPER_ERASE_IN_PROGRESS', 'what does SESSION_BUSY mean']) {
+    assert.equal(searchDocs(snapshot, q)[0].call, errors, q);
+  }
+  // The section that only mentions the code still answers, after the table that lists it.
+  assert.ok(searchDocs(snapshot, 'SESSION_BUSY').some((m) => m.call === 'learn_guide {"topic":"timing"}'), 'timing still found');
+  // Words without an underscore rank as before.
+  assert.equal(searchDocs(snapshot, 'ask a person')[0].call, 'learn_guide {"topic":"human-review"}');
+});
+
 test('the performance page carries its notice banner, and the changelog is a guide page', async () => {
   const perf = snapshot.pages!.find((p) => p.id === 'performance')!;
   assert.match(perf.sections.find((x) => x.id === 'expect')!.markdown, /\n\n\*\*Fast and safe, on every turn\.\*\* Only Learn checks every word before a learner sees it, at the pace of a conversation\.$/);
