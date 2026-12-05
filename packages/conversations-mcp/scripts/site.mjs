@@ -85,7 +85,11 @@ export function siteReader({ docs, pub, guideUrl = '/docs/conversation-practice/
       .replace(/[ \t]+\n/g, '\n');
   }
   function table(html) {
-    const rows = [...html.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((r) => [...r[1].matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/g)].map((c) => inline(c[1]).replace(/\|/g, '\\|').replace(/\n/g, ' ').trim()));
+    // A row may carry attributes (the guide's <tr id="guided"> anchors); read it like any other row.
+    // A list inside a cell keeps its items apart, as the site's Markdown copy writes it: "- one<br>- two".
+    const text = (h) => inline(h).replace(/\|/g, '\\|').replace(/\n/g, ' ').trim();
+    const cell = (h) => /<li[\s>]/.test(h) ? [...h.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((li) => '- ' + text(li[1])).join('<br>') : text(h);
+    const rows = [...html.matchAll(/<tr(?:\s[^>]*)?>([\s\S]*?)<\/tr>/g)].map((r) => [...r[1].matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/g)].map((c) => cell(c[1])));
     if (!rows.length) return '';
     const lines = ['| ' + rows[0].join(' | ') + ' |', '| ' + rows[0].map(() => '---').join(' | ') + ' |'];
     for (const row of rows.slice(1)) lines.push('| ' + row.join(' | ') + ' |');

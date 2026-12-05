@@ -51,3 +51,18 @@ test('a guide page: a notice between two sections is carried at the end of the s
     assert.equal(page.sections[1].markdown, '## By turn type\n\nA table.');
   } finally { globalThis.fetch = saved; }
 });
+
+test('a table keeps rows that carry an id, and a list inside a cell keeps its items apart', async () => {
+  const html = '<main><article><h1>Guide.</h1>'
+    + '<section id="controls"><h2>Four kinds of help</h2><table><thead><tr><th>Kind</th><th>How</th></tr></thead><tbody>'
+    + '<tr id="guided"><td><code>guided</code></td><td>Leave it out.</td></tr><tr><td><code>diagnostic</code></td><td>Setup.</td></tr></tbody></table></section>'
+    + '<section id="price"><h2>Price</h2><table><thead><tr><th>Paid</th><th>Free</th></tr></thead><tbody>'
+    + '<tr><td><ul><li>A reply.</li><li>An opening.</li></ul></td><td><ul><li>A failed turn.</li></ul></td></tr></tbody></table></section></article></main>';
+  const saved = globalThis.fetch;
+  globalThis.fetch = (async () => new Response(html, { status: 200 })) as typeof fetch;
+  try {
+    const page = await siteReader({ docs: 'https://site.invalid', pub: 'https://site.invalid', guideUrl: '/docs/learn/', ua: 'test' }).readGuide();
+    assert.match(page.sections[0].markdown, /\| `guided` \| Leave it out\. \|\n\| `diagnostic` \| Setup\. \|/);
+    assert.match(page.sections[1].markdown, /\| - A reply\.<br>- An opening\. \| - A failed turn\. \|/);
+  } finally { globalThis.fetch = saved; }
+});

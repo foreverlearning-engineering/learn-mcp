@@ -494,6 +494,11 @@ test('the path to a person is in the bundled guide and found by search', async (
   assert.ok(searchDocs(snapshot, 'human review').some((m) => m.call === 'learn_guide {"topic":"human-review"}'), 'human review');
 });
 
+test('the four kinds of help are all in the bundled guide\'s table', async () => {
+  const table = snapshot.guide.sections.find((x) => x.id === 'controls')!.markdown.split('\n').filter((l) => l.startsWith('| `'));
+  assert.deepEqual(table.map((l) => l.split('`')[1]), ['guided', 'feedback', 'explain', 'diagnostic']);
+});
+
 test('a code a builder sees answers with the error codes first', async () => {
   const errors = 'learn_guide {"topic":"errors"}';
   for (const q of ['SESSION_BUSY', 'DEVELOPER_SANDBOX_LIMIT', 'MISUSE_COOLDOWN', 'concurrent_streams', 'DEVELOPER_MISUSE_REVIEW_REQUIRED', 'DEVELOPER_ERASE_IN_PROGRESS', 'what does SESSION_BUSY mean']) {
