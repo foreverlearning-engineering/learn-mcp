@@ -1,4 +1,4 @@
-// Compare two docs snapshots (Learn or Conversations) section by section: which guide sections, contract
+// Compare two docs snapshots of one product (Learn, Conversations, Safety or Memory) section by section: which guide sections, contract
 // files, examples and kit fields differ, and how many times each environment-specific host string appears
 // in each. Used before a hosted cut whose snapshot was read from the staging site: everything but the
 // expected contract additions must match a production read, and no staging address may appear beyond the
@@ -12,7 +12,7 @@ if (!aPath || !bPath) { console.error('usage: node scripts/compare-snapshots.mjs
 const a = JSON.parse(readFileSync(aPath, 'utf8'));
 const b = JSON.parse(readFileSync(bPath, 'utf8'));
 const sha = (s) => createHash('sha256').update(s).digest('hex').slice(0, 12);
-const HOSTS = ['foreverlearning-developers-staging.netlify.app', 'developers-api-staging.foreverlearning.ai', 'developers-mcp-staging.foreverlearning.ai', '/mcp/learn', '/mcp/conversations', 'developers-api.foreverlearning.ai', 'developers.foreverlearning.ai'];
+const HOSTS = ['foreverlearning-developers-staging.netlify.app', 'developers-api-staging.foreverlearning.ai', 'developers-mcp-staging.foreverlearning.ai', '/mcp/learn', '/mcp/conversations', '/mcp/safety', '/mcp/memory', 'developers-api.foreverlearning.ai', 'developers.foreverlearning.ai'];
 const count = (text, needle) => text.split(needle).length - 1;
 const byKey = (list, key) => new Map((list ?? []).map((x) => [x[key], x]));
 const diffMaps = (ma, mb, textOf) => {
@@ -27,16 +27,19 @@ const diffMaps = (ma, mb, textOf) => {
 const result = {
   a: { path: aPath, schema: a.schema, taken_at: a.taken_at, sources: a.sources }, b: { path: bPath, schema: b.schema, taken_at: b.taken_at, sources: b.sources },
   guide: { title: a.guide?.title === b.guide?.title, lead: a.guide?.lead === b.guide?.lead, intro: a.guide?.intro === b.guide?.intro, sections: diffMaps(byKey(a.guide?.sections, 'id'), byKey(b.guide?.sections, 'id'), (s) => s.title + '\n' + s.markdown) },
+  pages: diffMaps(byKey(a.pages, 'id'), byKey(b.pages, 'id'), (p) => JSON.stringify(p)),
   contract: diffMaps(byKey(a.contract, 'name'), byKey(b.contract, 'name'), (c) => c.text),
   examples: diffMaps(byKey(a.examples, 'name'), byKey(b.examples, 'name'), (e) => e.text),
   kits: diffMaps(byKey(a.kits, 'id'), byKey(b.kits, 'id'), (k) => JSON.stringify({ state: k.state, page: k.page, prompt: k.prompt, mcp_prompt: k.mcp_prompt, check: k.check, starter_folder: k.starter_folder, starter_url: k.starter_url, starter_files: k.starter_files })),
   starter: { commitA: a.starter?.commit, commitB: b.starter?.commit, filesEqual: JSON.stringify(a.starter?.files ?? {}) === JSON.stringify(b.starter?.files ?? {}) },
+  dry: { a: a.dry === true, b: b.dry === true },
   hosts: Object.fromEntries(HOSTS.map((h) => [h, { a: count(JSON.stringify({ ...a, sources: null }), h), b: count(JSON.stringify({ ...b, sources: null }), h) }])),
   warnings: { a: a.warnings, b: b.warnings },
 };
 result.identicalExcept = [
   ...(result.guide.title && result.guide.lead && result.guide.intro ? [] : ['guide header']),
   ...result.guide.sections.map((r) => 'guide section ' + r.key),
+  ...result.pages.map((r) => 'page ' + r.key),
   ...result.contract.map((r) => 'contract ' + r.key),
   ...result.examples.map((r) => 'example ' + r.key),
   ...result.kits.map((r) => 'kit ' + r.key),

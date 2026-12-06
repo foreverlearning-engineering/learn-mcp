@@ -72,6 +72,7 @@ class Offline extends Error {}
  * @param {object} o.site              a siteReader: { DOCS, get, readGuide, readContract, readExamples }
  * @param {Array}  o.manifest          the kits manifest's kits
  * @param {string} o.kitsIndex         the kits index page, e.g. /build/
+ * @param {boolean} [o.kitsIndexOptional] a 404 for the kits index means no kit is published (not a difference)
  * @param {RegExp} o.kitLink           matches each linked kit page on the index (group 1: its path)
  * @param {string} o.starterPublic     the starter repository's public address
  * @param {Array}  [o.pages]           other guide pages: [{ id, read() }], compared like the guide
@@ -95,7 +96,13 @@ export async function driftCheck(o) {
   try {
     // Reachability first: no network at all means skip, not fail.
     let index;
-    try { index = await get(o.kitsIndex); } catch (error) { if (error instanceof Offline) throw error; differ('kits index', o.kitsIndex, { problem: error.message }); index = ''; }
+    try { index = await get(o.kitsIndex); } catch (error) {
+      if (error instanceof Offline) throw error;
+      // A family whose kits index appears only once a kit is published (the Safety and Memory kits): no
+      // index means no published kit, which the kit comparison below then checks against the snapshot.
+      if (!(o.kitsIndexOptional && / answered 404$/.test(error.message))) differ('kits index', o.kitsIndex, { problem: error.message });
+      index = '';
+    }
 
     // ---------- The guide ----------
     const wrap = async (fn) => { try { return await fn(); } catch (error) { if (isNetworkError(error) || error instanceof Offline) throw new Offline(error.cause?.code ?? error.name); throw error; } };

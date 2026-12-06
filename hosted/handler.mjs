@@ -1,21 +1,32 @@
-// The hosted docs endpoint: one web-standard fetch handler serving both products' documentation,
-// with no Node module anywhere in its import graph (no node:*, no @modelcontextprotocol/node, no
-// Buffer). The host passes the two snapshots and the build identity in as parsed objects (JSON
-// modules, or files it read itself); this file reads nothing from disk and nothing from the
-// environment. hosted/node.mjs is the Node convenience that reads the packaged files.
+// The hosted docs endpoint: one web-standard fetch handler serving each product's documentation, with
+// no Node module anywhere in its import graph (no node:*, no @modelcontextprotocol/node, no Buffer).
+// The host passes the snapshots and the build identity in as parsed objects (JSON modules, or files it
+// read itself); this file reads nothing from disk and nothing from the environment. hosted/node.mjs is
+// the Node convenience that reads the packaged files.
+//
+// Learn and Conversations are always served. The Safety and Memory docs are served when the host
+// passes their snapshots (safetySnapshot, memorySnapshot), so a host that passes only the first two
+// keeps working unchanged. A dry snapshot (read from a local build of the developer site) is refused
+// unless the artifact's identity says it was built as a dry artifact.
 import { createDocsFetchHandler as learnHandler } from '../dist/hosted.js';
 import { createDocsFetchHandler as conversationsHandler } from '../packages/conversations-mcp/dist/hosted.js';
+import { createDocsFetchHandler as safetyHandler } from '../packages/safety-mcp/dist/hosted.js';
+import { createDocsFetchHandler as memoryHandler } from '../packages/memory-mcp/dist/hosted.js';
 
 const PATH = /^\/[a-zA-Z0-9/_-]+$/;
 
 export function createHostedDocsHandler({
   learnSnapshot,
   conversationsSnapshot,
+  safetySnapshot,
+  memorySnapshot,
   identity,
   allowedHosts,
   allowedOrigins = [],
   learnPath = '/mcp/learn',
   conversationsPath = '/mcp/conversations',
+  safetyPath = '/mcp/safety',
+  memoryPath = '/mcp/memory',
   healthPath = '/mcp/healthz',
   maxRequestBytes = 65536,
 } = {}) {
@@ -24,25 +35,36 @@ export function createHostedDocsHandler({
   }
   if (!learnSnapshot || learnSnapshot.schema !== 'learn-mcp.snapshot.v1') throw new Error('learnSnapshot must be a parsed learn-mcp.snapshot.v1 object');
   if (!conversationsSnapshot || conversationsSnapshot.schema !== 'conversations-mcp.snapshot.v1') throw new Error('conversationsSnapshot must be a parsed conversations-mcp.snapshot.v1 object');
+  if (safetySnapshot !== undefined && (!safetySnapshot || safetySnapshot.schema !== 'safety-mcp.snapshot.v1')) throw new Error('safetySnapshot must be a parsed safety-mcp.snapshot.v1 object');
+  if (memorySnapshot !== undefined && (!memorySnapshot || memorySnapshot.schema !== 'memory-mcp.snapshot.v1')) throw new Error('memorySnapshot must be a parsed memory-mcp.snapshot.v1 object');
   if (!identity || typeof identity !== 'object' || typeof identity.contentSha256 !== 'string') throw new Error('identity must be the parsed hosted-build.json of this artifact');
+  for (const [name, snapshot] of [['learnSnapshot', learnSnapshot], ['conversationsSnapshot', conversationsSnapshot], ['safetySnapshot', safetySnapshot], ['memorySnapshot', memorySnapshot]]) {
+    if (snapshot?.dry && identity.dry !== true) throw new Error(name + ' is a dry snapshot (read from a local build of the developer site); only a dry artifact may serve it');
+  }
   if (!Number.isSafeInteger(maxRequestBytes) || maxRequestBytes < 1) throw new Error('Invalid request limit');
   const healthPaths = Array.isArray(healthPath) ? healthPath : [healthPath];
-  for (const path of [learnPath, conversationsPath, ...healthPaths]) {
+  const products = [
+    ['learn', learnPath, learnSnapshot, learnHandler],
+    ['conversations', conversationsPath, conversationsSnapshot, conversationsHandler],
+    ['safety', safetyPath, safetySnapshot, safetyHandler],
+    ['memory', memoryPath, memorySnapshot, memoryHandler],
+  ].filter(([, , snapshot]) => snapshot !== undefined);
+  const mcpPaths = products.map(([, path]) => path);
+  for (const path of [...mcpPaths, ...healthPaths]) {
     if (typeof path !== 'string' || !PATH.test(path)) throw new Error('Invalid route path: ' + path);
   }
-  if (new Set([learnPath, conversationsPath, ...healthPaths]).size !== 2 + healthPaths.length) throw new Error('Routes must be distinct');
+  if (new Set([...mcpPaths, ...healthPaths]).size !== mcpPaths.length + healthPaths.length) throw new Error('Routes must be distinct');
   const origins = new Set(allowedOrigins.map((origin) => {
     const parsed = new URL(origin);
     if (!['http:', 'https:'].includes(parsed.protocol) || parsed.origin !== origin) throw new Error('Use exact HTTP origins');
     return origin;
   }));
   // The same cap inside the SDK as around it, so no layer accepts more than the host intends.
-  const learn = learnHandler({ allowedHosts, path: learnPath, snapshot: learnSnapshot, maxRequestBodySize: maxRequestBytes });
-  const conversations = conversationsHandler({ allowedHosts, path: conversationsPath, snapshot: conversationsSnapshot, maxRequestBodySize: maxRequestBytes });
-  const routes = new Map([[learnPath, learn], [conversationsPath, conversations]]);
+  const handlers = products.map(([product, path, snapshot, create]) => [product, path, create({ allowedHosts, path, snapshot, maxRequestBodySize: maxRequestBytes })]);
+  const routes = new Map(handlers.map(([, path, handler]) => [path, handler]));
   const health = { mode: 'docs-only', ...identity };
   return {
-    routes: { learn: learnPath, conversations: conversationsPath, health: healthPaths },
+    routes: { ...Object.fromEntries(handlers.map(([product, path]) => [product, path])), health: healthPaths },
     async fetch(request) {
       const url = new URL(request.url);
       if (!allowedHosts.includes(url.hostname)) return new Response('Unrecognized host', { status: 421 });
@@ -82,6 +104,6 @@ export function createHostedDocsHandler({
       }
       return handler.fetch(request);
     },
-    async close() { await Promise.all([learn.mcp.close(), conversations.mcp.close()]); },
+    async close() { await Promise.all(handlers.map(([, , handler]) => handler.mcp.close())); },
   };
 }

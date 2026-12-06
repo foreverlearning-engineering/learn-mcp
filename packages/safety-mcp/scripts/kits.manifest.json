@@ -1,0 +1,14 @@
+{
+  "comment": "The Build with Safety kits the developer site knows (apps build-pages/nextKits.ts). A kit is offered only when the site publishes its page, which the site does only once the kit is in build-safety-kits/VERIFIED.json after the kits lane's counted runs. An unpublished kit is never named by the server.",
+  "kits": [
+    { "id": "01-first-check", "step": "Step 1", "title": "Your first check", "page": "/build/safety/1/" },
+    { "id": "02-sessions-and-sequence-reads", "step": "Step 2", "title": "Sessions and sequence reads", "page": "/build/safety/2/" },
+    { "id": "03-escalation-webhook", "step": "Step 3", "title": "The escalation webhook", "page": "/build/safety/3/" },
+    { "id": "04-your-crisis-protocol", "step": "Step 4", "title": "Your crisis protocol", "page": "/build/safety/4/" },
+    { "id": "05-user-reads", "step": "Step 5", "title": "User reads", "page": "/build/safety/5/" },
+    { "id": "06-annual-counts", "step": "Step 6", "title": "Annual counts", "page": "/build/safety/6/" },
+    { "id": "coaching", "step": "Recipe", "title": "A coaching app that notices", "page": "/build/safety/coaching/" },
+    { "id": "practice", "step": "Recipe", "title": "Safety for a practice product", "page": "/build/safety/practice/" },
+    { "id": "companion", "step": "Recipe", "title": "A companion protocol", "page": "/build/safety/companion/" }
+  ]
+}

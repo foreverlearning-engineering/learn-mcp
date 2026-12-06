@@ -54,8 +54,15 @@ assert.throws(() => createHostedDocsHandler({ allowedHosts: ['*'] }), /allowedHo
 assert.throws(() => createHostedDocsHandler({ allowedHosts: ['127.0.0.1'] }), /learnSnapshot/);
 assert.throws(() => createHostedDocsHandler({ ...inputs, allowedHosts: ['127.0.0.1'], identity: {} }), /identity/);
 assert.throws(() => createHostedDocsHandler({ ...inputs, allowedHosts: ['127.0.0.1'], healthPath: '/mcp/learn' }), /distinct/);
+// A dry snapshot (read from a local build of the developer site) is served only by an artifact built as dry.
+if (inputs.safetySnapshot) assert.throws(() => createHostedDocsHandler({ ...inputs, allowedHosts: ['127.0.0.1'], safetySnapshot: { ...inputs.safetySnapshot, dry: true }, identity: { ...inputs.identity, dry: false } }), /dry/);
+if (!identity.dry) for (const [name, snapshot] of Object.entries(inputs)) assert.ok(!(snapshot && snapshot.dry), name + ' is a dry snapshot in an artifact not built as dry');
+// An artifact host that passes only Learn and Conversations keeps working.
+{ const { safetySnapshot, memorySnapshot, ...two } = inputs; const h = createHostedDocsHandler({ ...two, allowedHosts: ['127.0.0.1'] }); assert.deepEqual(Object.keys(h.routes).sort(), ['conversations', 'health', 'learn']); await h.close(); }
 const savedEnv = {};
 for (const [name, value] of Object.entries({
+  SAFETY_MCP_SNAPSHOT: 'must-not-read-ambient-snapshot',
+  MEMORY_MCP_SNAPSHOT: 'must-not-read-ambient-snapshot',
   FOREVERLEARNING_API_KEY: 'synthetic-hosted-test-marker',
   FOREVERLEARNING_BASE_URL: 'https://must-not-call.invalid/v1',
   LEARN_MCP_SNAPSHOT: 'must-not-read-ambient-snapshot',
@@ -77,7 +84,10 @@ globalThis.fetch = async (input, init) => {
 };
 const products = [];
 try {
-  for (const product of ['learn', 'conversations']) {
+  const SNAPSHOT = { learn: inputs.learnSnapshot, conversations: inputs.conversationsSnapshot, safety: inputs.safetySnapshot, memory: inputs.memorySnapshot };
+  // The Safety and Memory servers name only published kits and never say "coming soon" (DEV-735).
+  const PUBLISHED_ONLY = new Set(['safety', 'memory']);
+  for (const product of Object.keys(SNAPSHOT).filter((p) => SNAPSHOT[p])) {
     const client = new Client({ name: 'hosted-release-check', version: '1' });
     try {
       await client.connect(new StreamableHTTPClientTransport(new URL(base + '/mcp/' + product)));
@@ -106,8 +116,18 @@ try {
         assert.ok(refused, 'unregistered generation/lookup tool must fail');
       }
       // Every kit answers as the snapshot states it: a verified kit with its prompt as written, a withheld one as coming soon with no prompt.
-      const snapshotKits = (product === 'learn' ? inputs.learnSnapshot : inputs.conversationsSnapshot).kits;
-      for (const k of snapshotKits) {
+      const snapshotKits = SNAPSHOT[product].kits;
+      if (PUBLISHED_ONLY.has(product)) {
+        const kitList = JSON.stringify(await client.callTool({ name: product + '_kit', arguments: {} }));
+        const seen = [JSON.stringify((await client.listTools()).tools), client.getInstructions?.() ?? '', JSON.stringify(guide), kitList, JSON.stringify(resources)].join(' ');
+        assert.doesNotMatch(seen, /coming soon/i, product + ': this server never says coming soon');
+        for (const k of snapshotKits) {
+          const kit = await client.callTool({ name: product + '_kit', arguments: { kit: k.id } });
+          if (k.state === 'verified') assert.match(JSON.stringify(kit), /```text/, product + ' kit ' + k.id + ' should carry its prompt');
+          else { assert.equal(kit.isError, true, product + ' kit ' + k.id + ' is unpublished and must not be offered'); assert.ok(!kitList.includes(k.id), product + ' kit list names unpublished kit ' + k.id); }
+        }
+      }
+      for (const k of PUBLISHED_ONLY.has(product) ? [] : snapshotKits) {
         const kit = JSON.stringify(await client.callTool({ name: product + '_kit', arguments: { kit: k.id } }));
         // The withheld wording is the docs tool's own sentence ("<title> (<step>) is coming soon."); a verified prompt may itself contain the words "coming soon".
         if (k.state === 'verified') { assert.match(kit, /```text/, product + ' kit ' + k.id + ' should carry its prompt'); assert.doesNotMatch(kit, /\) is coming soon\./, product + ' kit ' + k.id + ' is verified'); }
@@ -131,12 +151,12 @@ try {
     assert.equal(health.mode, 'docs-only');
   }
   assert.equal(externalFetches, 0);
-  const result = { passed: true, sourceCommit: identity.sourceCommit, sourceDirty: identity.sourceDirty,
+  const result = { passed: true, sourceCommit: identity.sourceCommit, sourceDirty: identity.sourceDirty, dry: identity.dry === true,
     contentSha256: identity.contentSha256, products, externalFetches,
     hostedGraph: { files: graph.files.map((f) => f.slice(artifact.length + 1).replaceAll('\\', '/')), bareImports: [...graph.bare].sort() },
     checks: ['artifact hashes', 'hosted import graph is web-standard (no node:, no Node adapter, no Buffer, no file read, no turn/client/state modules)',
       'HTTP MCP discovery and reads', 'listChanged false and no resource subscribe in docs-only mode', 'prompts and resources', 'generation and lookup refused',
-      'every kit answers as the snapshot states it (verified with its prompt, withheld as coming soon)', 'ambient credentials and snapshot overrides ignored', 'host and origin restrictions', 'body limit', 'route and method restrictions', 'configurable health path and identity'],
+      'every kit answers as the snapshot states it (Learn and Conversations: verified with its prompt, withheld as coming soon; Safety and Memory: published kits only, never coming soon)', 'a dry snapshot only in a dry artifact', 'a two-product host still works', 'ambient credentials and snapshot overrides ignored', 'host and origin restrictions', 'body limit', 'route and method restrictions', 'configurable health path and identity'],
     limitations: ['Local loopback HTTP through the Node adapter only; the Workers runtime, provider HTTPS/proxy, advertised assistant apps, rate controls and monitoring remain for preview qualification.'],
   };
   if (process.argv[3]) writeFileSync(process.argv[3], JSON.stringify(result, null, 2) + '\n');

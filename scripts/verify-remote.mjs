@@ -1,5 +1,5 @@
 // Client verification of a hosted docs endpoint: a real MCP client initializes, discovers and reads
-// both products, and the health receipt is read. Read-only: docs-only endpoints, no key, no charge.
+// every product the endpoint serves, and the health receipt is read. Read-only: docs-only endpoints, no key, no charge.
 //   node scripts/verify-remote.mjs <base url> [result.json]   e.g. https://developers-mcp-staging.foreverlearning.ai
 import { writeFileSync } from 'node:fs';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
@@ -22,7 +22,9 @@ try {
   };
 } catch (e) { result.health = { error: e.message }; }
 
-for (const product of ['learn', 'conversations']) {
+// Learn and Conversations always; the Safety and Memory docs when the health receipt names their snapshots.
+const products = ['learn', 'conversations', ...['safety', 'memory'].filter((p) => result.health?.snapshots?.[p])];
+for (const product of products) {
   const r = { product, url: base + '/mcp/' + product, steps: [], errors: [] };
   const client = new Client({ name: 'fl-site-lane-verify', version: '1' });
   try {
@@ -36,7 +38,7 @@ for (const product of ['learn', 'conversations']) {
     const resources = await ms(() => client.listResources());
     r.resources = resources.value.resources.length; r.steps.push({ step: 'resources/list', ms: resources.ms, count: r.resources });
     if (r.capabilities?.prompts) { const p = await ms(() => client.listPrompts()); r.prompts = p.value.prompts.length; r.steps.push({ step: 'prompts/list', ms: p.ms, count: r.prompts }); }
-    for (const name of [product + '_guide', product + '_kits', product + '_contract']) {
+    for (const name of [product + '_guide', product + '_kit', product + '_contract']) {
       const call = await ms(() => client.callTool({ name, arguments: {} }));
       const text = JSON.stringify(call.value);
       r.steps.push({ step: 'tools/call ' + name, ms: call.ms, isError: call.value.isError === true, chars: text.length, head: (call.value.content?.[0]?.text ?? '').slice(0, 100) });
@@ -53,7 +55,7 @@ for (const product of ['learn', 'conversations']) {
       r.steps.push({ step: 'refused ' + name, refused });
       if (!refused) r.errors.push(name + ' was not refused');
     }
-    const expected = ['contract', 'guide', 'kit', 'kits', 'starter_file'].map((n) => product + '_' + n).sort();
+    const expected = ['contract', 'guide', 'kit', 'search', 'starter_file'].map((n) => product + '_' + n).sort();
     if (JSON.stringify(r.tools) !== JSON.stringify(expected)) r.errors.push('tool list differs from expected: ' + r.tools.join(','));
     // Absent and false mean the same to a client: nothing is advertised. Only true is a fault.
     for (const [k, v] of [['tools.listChanged', r.capabilities?.tools?.listChanged], ['resources.listChanged', r.capabilities?.resources?.listChanged], ['resources.subscribe', r.capabilities?.resources?.subscribe], ['prompts.listChanged', r.capabilities?.prompts?.listChanged]]) {

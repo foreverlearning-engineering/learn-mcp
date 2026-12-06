@@ -1,0 +1,39 @@
+{
+  "name": "@foreverlearning/memory-mcp",
+  "version": "0.1.18",
+  "private": true,
+  "description": "The Memory API's documentation for coding assistants, served from the hosted docs endpoint at /mcp/memory. Docs only: no key, no requests to the API.",
+  "license": "MIT",
+  "author": "ForeverLearning AI",
+  "homepage": "https://developers.foreverlearning.ai/",
+  "type": "module",
+  "exports": {
+    "./docs": {
+      "types": "./dist/docs-server.d.ts",
+      "default": "./dist/docs-server.js"
+    },
+    "./hosted": {
+      "types": "./dist/hosted.d.ts",
+      "default": "./dist/hosted.js"
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.check.json",
+    "test": "node --test --test-concurrency=1 test/*.test.ts",
+    "snapshot": "node scripts/snapshot.mjs",
+    "drift": "node scripts/drift-check.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.4.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
+    "@types/node": "24.19.2",
+    "typescript": "7.0.2"
+  }
+}

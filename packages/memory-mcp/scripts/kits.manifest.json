@@ -1,0 +1,14 @@
+{
+  "comment": "The Build with Memory kits the developer site knows (apps build-pages/nextKits.ts). A kit is offered only when the site publishes its page, which the site does only once the kit is in build-memory-kits/VERIFIED.json after the kits lane's counted runs. An unpublished kit is never named by the server.",
+  "kits": [
+    { "id": "01-store-a-profile", "step": "Step 1", "title": "Store a profile", "page": "/build/memory/1/" },
+    { "id": "02-record-turns-and-get-context", "step": "Step 2", "title": "Record turns and get context", "page": "/build/memory/2/" },
+    { "id": "03-endless-session", "step": "Step 3", "title": "The endless session with your model", "page": "/build/memory/3/" },
+    { "id": "04-send-your-apps-events", "step": "Step 4", "title": "Send your app's events", "page": "/build/memory/4/" },
+    { "id": "05-search", "step": "Step 5", "title": "Search", "page": "/build/memory/5/" },
+    { "id": "06-export-and-delete", "step": "Step 6", "title": "Export and delete", "page": "/build/memory/6/" },
+    { "id": "coaching", "step": "Recipe", "title": "A coach that remembers", "page": "/build/memory/coaching/" },
+    { "id": "language", "step": "Recipe", "title": "Language practice with streaks", "page": "/build/memory/language/" },
+    { "id": "support", "step": "Recipe", "title": "A support bot that knows the history", "page": "/build/memory/support/" }
+  ]
+}
