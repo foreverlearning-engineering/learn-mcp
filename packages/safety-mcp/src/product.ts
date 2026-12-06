@@ -18,7 +18,7 @@ export const PRODUCT = {
   // What the guide tool is for, in one sentence of plain words.
   guideAbout: 'Use it for any question about checking a conversation with the Safety API: access, checking a turn with everything before it, levels and actions, categories, '
     + 'what a reading says and its evidence, sessions, the three reads, reads across a user\'s sessions, crisis resources, the urgent webhook, outcomes and annual counts, '
-    + 'who does what, the Safety API with the Memory API, retention, refusals and what counts as a turn.',
+    + 'who does what, the Safety API with the Memory API, retention, refusals, what counts as a turn and the service description.',
   // When an assistant should start with the kit tool.
   startHere: 'when the developer wants to check messages in a chat app for safety, read where a conversation is going, show crisis resources, or alert a person when a conversation turns',
   // The guide's own order, for building without a kit.

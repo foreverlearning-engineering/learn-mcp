@@ -9,7 +9,7 @@ export const PRODUCT = {
   // The guide's anchors, pinned by the developer site (scripts/developers-site/llms-check.mjs,
   // MEMORY_GUIDE_ANCHORS): the topic names this server answers to.
   anchors: ['access', 'context', 'turns', 'endless', 'classes', 'writes', 'patterns', 'scrubbing', 'attention', 'search', 'safety', 'retention', 'webhooks',
-    'errors', 'price'],
+    'errors', 'price', 'service'],
   // The contract at its public addresses: the product's own OpenAPI and JSON Schema, the core schema
   // shared with the Safety API, and the shared runtime contract both reference.
   contract: [
@@ -21,11 +21,13 @@ export const PRODUCT = {
   ],
   // Where the contract is published, said while the snapshot carries none.
   contractHome: '/openapi/memory.openapi.json',
-  // Other developer-site pages carried beside the guide.
+  // Other developer-site pages carried beside the guide. The service description is read at its
+  // current dated revision, which its index page names.
   pages: [
     { id: 'pricing', path: '/pricing/' },
     { id: 'security', path: '/security/' },
     { id: 'changelog', path: '/changelog/' },
+    { id: 'service', index: '/legal/memory-service/', current: /<a href="(\/legal\/memory-service\/[0-9-]+\/)">[^<]*<\/a>\s*\(current\)/ },
   ],
   // The guide's runnable example files (none for this API).
   examples: [],

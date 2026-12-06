@@ -18,7 +18,7 @@ export const PRODUCT = {
   // What the guide tool is for, in one sentence of plain words.
   guideAbout: 'Use it for any question about memory with the Memory API: access, getting context every turn, recording turns, endless sessions, what memory keeps, '
     + 'writing memory yourself, patterns, scrubbing before anything is stored, your app\'s events, reading and searching, the Memory API with the Safety API, '
-    + 'clocks, deletion and export, webhooks, refusals and what counts as a turn.',
+    + 'clocks, deletion and export, webhooks, refusals, what counts as a turn and the service description.',
   // When an assistant should start with the kit tool.
   startHere: 'when the developer wants their own model to remember each user across sessions, keep one conversation going past the context window, or turn their app\'s events into memory',
   // The guide's own order, for building without a kit.
