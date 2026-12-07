@@ -33,4 +33,4 @@ export const PRODUCT = {
   stopWords: 'api safety docs',
 } as const;
 
-export const SERVER_VERSION = '0.1.18';
+export const SERVER_VERSION = '0.1.19';

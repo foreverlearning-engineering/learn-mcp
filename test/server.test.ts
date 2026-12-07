@@ -523,3 +523,12 @@ test('the performance page carries its notice banner, and the changelog is a gui
   assert.match((await c.call('learn_guide', { page: 'changelog', topic: changelog.sections[0].id })).text, /changelog\/#/);
   await c.close();
 });
+
+test('0.1.19: the workspace profile section and the Sandbox line are in the bundled guide', () => {
+  const profile = snapshot.guide.sections.find((x) => x.id === 'workspace-profile');
+  assert.ok(profile, 'the guide carries #workspace-profile');
+  assert.match(profile!.markdown, /never anyone.s words/);
+  assert.equal(searchDocs(snapshot, 'workspace profile')[0].call, 'learn_guide {"topic":"workspace-profile"}');
+  const learnerId = snapshot.guide.sections.find((x) => x.id === 'learner-id');
+  assert.match(learnerId!.markdown, /Sandboxes never join the workspace profile/);
+});

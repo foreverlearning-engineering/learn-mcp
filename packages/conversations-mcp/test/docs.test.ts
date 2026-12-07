@@ -232,7 +232,16 @@ test('the path to a person is in the bundled guide and found by search', async (
   assert.ok(section, 'the guide carries #safety');
   assert.match(section!.markdown, /person/i);
   for (const q of ['ask a person', 'path to a person']) assert.equal(searchDocs(snapshot, q)[0].call, 'conversations_guide {"topic":"safety"}', q);
-  assert.ok(searchDocs(snapshot, 'human review').some((m) => m.call === 'conversations_guide {"topic":"safety"}'), 'human review');
+  // 0.1.19: the section says "Your product owns the human handoff and any human review", so it ranks first.
+  assert.match(section!.markdown, /human handoff and any human review/);
+  assert.equal(searchDocs(snapshot, 'human review')[0].call, 'conversations_guide {"topic":"safety"}', 'human review');
+});
+
+test('the workspace profile section is in the bundled guide and found by search', () => {
+  const section = snapshot.guide.sections.find((x) => x.id === 'workspace-profile');
+  assert.ok(section, 'the guide carries #workspace-profile');
+  assert.match(section!.markdown, /never anyone.s words/);
+  assert.equal(searchDocs(snapshot, 'workspace profile')[0].call, 'conversations_guide {"topic":"workspace-profile"}');
 });
 
 test('the changelog is a page: conversations_guide with page "changelog"', async () => {
