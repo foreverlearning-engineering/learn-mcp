@@ -1,0 +1,26 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "ai.foreverlearning/memory",
+  "title": "Memory API",
+  "description": "No more sessions: memory that is safe to keep, with ready context for any model in your app.",
+  "version": "0.1.19",
+  "websiteUrl": "https://developers.foreverlearning.ai/docs/memory/",
+  "icons": [
+    {
+      "src": "https://developers.foreverlearning.ai/media/brand/brand-emblem-app.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    }
+  ],
+  "repository": {
+    "url": "https://github.com/foreverlearning-engineering/learn-mcp",
+    "source": "github",
+    "subfolder": "packages/memory-mcp"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://developers.foreverlearning.ai/mcp/memory"
+    }
+  ]
+}
