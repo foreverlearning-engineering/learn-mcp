@@ -3,7 +3,7 @@
   "name": "ai.foreverlearning/safety",
   "title": "Safety API",
   "description": "Safety that remembers for your app: reads the conversation, not just the message, on any model.",
-  "version": "0.1.19",
+  "version": "0.1.20",
   "websiteUrl": "https://developers.foreverlearning.ai/docs/safety/",
   "icons": [
     {

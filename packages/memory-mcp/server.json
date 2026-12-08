@@ -3,7 +3,7 @@
   "name": "ai.foreverlearning/memory",
   "title": "Memory API",
   "description": "No more sessions: memory that is safe to keep, with ready context for any model in your app.",
-  "version": "0.1.19",
+  "version": "0.1.20",
   "websiteUrl": "https://developers.foreverlearning.ai/docs/memory/",
   "icons": [
     {
