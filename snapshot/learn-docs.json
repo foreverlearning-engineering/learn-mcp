@@ -1,6 +1,6 @@
 {
  "schema": "learn-mcp.snapshot.v1",
- "taken_at": "2026-12-08T02:38:24.514Z",
+ "taken_at": "2026-12-12T15:47:41.985Z",
  "sources": {
   "docs_read_from": "https://developers.foreverlearning.ai",
   "links_point_to": "https://developers.foreverlearning.ai",
@@ -122,7 +122,7 @@
    {
     "id": "workspace-profile",
     "title": "The workspace profile",
-    "markdown": "## The workspace profile\n\nWith Add to the workspace profile on, each new session joins your user’s shared profile. After every turn it adds the session’s level, its highest level, its times, how it ended and which product it came from, never anyone’s words. When a session ends with its closeout, Memory keeps what matters from it as profile facts and events, never wellbeing or health. Both follow this product’s clocks, which you set in the console: by default 90 days for the safety history and 180 days for profile facts and events, and at most 30 days in test mode.\n\nTurning on Add doesn’t add a session already under way, even when that session ends. The first session to join is the first one that starts after Add goes on. A Learn session starts when it’s prepared, so one prepared before Add went on isn’t added even if it opens afterwards."
+    "markdown": "## The workspace profile\n\nWith Add to the workspace profile on, each new session joins your user’s shared profile. After every turn it adds the session’s level, its highest level, its times, how it ended and which product it came from, never anyone’s words. When a session ends with its closeout, Memory keeps what matters from it as profile facts and events, never wellbeing or health. Both follow this product’s clocks, which you set in the console: by default 90 days for the safety history and 180 days for profile facts and events, and at most 30 days in test mode.\n\nTurning on Add doesn’t add a session already under way, even when that session ends. The first session to join is the first one that starts after Add goes on. A Learn session starts when it’s prepared, so one prepared before Add went on isn’t added even if it opens afterwards.\n\nWith Use the workspace profile on, your tutor opens each session already knowing two things about your learner:\n\n- **How they were.** The level their most recent session carries in, the kinds of any open care notes, and whether to start attentive, under [the same rules as a Safety session](https://developers.foreverlearning.ai/docs/safety/#across). The tutor receives it at the opening, and again with your learner’s first message after it. It is a starting point: from there, what your learner says decides.\n- **What matters from your other products.** Notes Memory keeps, such as a goal, progress or an upcoming event, each with the product it came from and how long ago. The tutor receives them at the opening.\n\nIt never receives what was said in another session, or a reading’s categories or evidence. With nothing to carry, the session opens as it would with Use off. You send nothing for this and your requests don’t change."
    },
    {
     "id": "price",
