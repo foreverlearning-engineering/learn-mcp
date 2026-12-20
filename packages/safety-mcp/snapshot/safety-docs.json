@@ -1,6 +1,6 @@
 {
  "schema": "safety-mcp.snapshot.v1",
- "taken_at": "2026-12-20T17:30:48.086Z",
+ "taken_at": "2026-12-20T23:00:10.588Z",
  "sources": {
   "docs_read_from": "https://developers.foreverlearning.ai",
   "links_point_to": "https://developers.foreverlearning.ai",
@@ -318,7 +318,7 @@
     {
      "id": "understand-what-youll-pay",
      "title": "Understand what you’ll pay.",
-     "markdown": "## Understand what you’ll pay.\n\n### A price for your usage\n\nYour API’s price applies within its stated usage limits. Check those limits before integrating; larger or heavier workloads may need a different agreement.\n\n### Changes with notice\n\nPast usage is never repriced. Self-service price increases require 30 days’ notice or your earlier acceptance. Managed customers follow their agreement.\n\n### Track it in your workspace\n\nSee your balance, recorded usage and the rate that applies to each API. You can also request a refund of eligible unused paid balance.\n\nLive usage uses prepaid credit. Review the current rate before adding an API. Applicable tax is calculated when credits are purchased. Existing assignments retain their agreed pricing. [Read the Developer Terms and DPA](https://developers.foreverlearning.ai/legal)"
+     "markdown": "## Understand what you’ll pay.\n\n### A price for your usage\n\nYour API’s price applies within its stated usage limits. Check those limits before integrating; larger or heavier workloads may need a different agreement.\n\n### Changes with notice\n\nPast usage is never repriced. Self-service price increases require 30 days’ notice or your earlier acceptance. Managed customers follow their agreement.\n\n### Track it in your workspace\n\nSee your balance, recorded usage and the rate that applies to each API. You can also request a refund of eligible unused paid balance.\n\n### Is there volume pricing?\n\nYes. Committed-use pricing from 2¢ a turn for institutional agreements, for Learn and for Conversations text turns (spoken turns add 5¢). Safety and Memory offer volume pricing for committed use. Service levels are available by agreement.\n\nLive usage uses prepaid credit. Review the current rate before adding an API. Applicable tax is calculated when credits are purchased. Existing assignments retain their agreed pricing. [Read the Developer Terms and DPA](https://developers.foreverlearning.ai/legal)"
     },
     {
      "id": "an-api-built-for-your-organization",
