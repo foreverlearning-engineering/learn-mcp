@@ -495,8 +495,11 @@ test('the path to a person is in the bundled guide and found by search', async (
 });
 
 test('the four kinds of help are all in the bundled guide\'s table', async () => {
-  const table = snapshot.guide.sections.find((x) => x.id === 'controls')!.markdown.split('\n').filter((l) => l.startsWith('| `'));
-  assert.deepEqual(table.map((l) => l.split('`')[1]), ['guided', 'feedback', 'explain', 'diagnostic']);
+  // The section holds two tables: the kinds of help, then the requested_support values. Each table's rows run until its first blank line.
+  const rows = (header: string) => { const lines = snapshot.guide.sections.find((x) => x.id === 'controls')!.markdown.split('\n'); const start = lines.findIndex((l) => l.startsWith(header));
+    assert.ok(start >= 0, header); const end = lines.findIndex((l, i) => i > start && l.trim() === ''); return lines.slice(start, end < 0 ? undefined : end).filter((l) => l.startsWith('| `')).map((l) => l.split('`')[1]); };
+  assert.deepEqual(rows('| Kind |'), ['guided', 'feedback', 'explain', 'diagnostic']);
+  assert.deepEqual(rows('| Value |'), ['auto', 'coaching', 'hint', 'framework', 'example']);
 });
 
 test('a code a builder sees answers with the error codes first', async () => {
