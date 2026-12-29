@@ -1,6 +1,6 @@
 {
  "schema": "conversations-mcp.snapshot.v1",
- "taken_at": "2026-12-20T23:00:07.643Z",
+ "taken_at": "2026-12-29T18:53:52.006Z",
  "sources": {
   "docs_read_from": "https://developers.foreverlearning.ai",
   "links_point_to": "https://developers.foreverlearning.ai",
@@ -386,7 +386,7 @@
     {
      "id": "respect-the-person-behind-the-conversation",
      "title": "Respect the person behind the conversation",
-     "markdown": "## Respect the person behind the conversation\n\nUse stable pseudonymous identifiers. Collect only the data your product needs, provide the required AI and privacy notices, and verify authority before exporting or erasing end-user data. Use by or for a school, college or university, use involving children and companion experiences require an agreement. Health use is unavailable under self-service."
+     "markdown": "## Respect the person behind the conversation\n\nUse stable pseudonymous identifiers. Collect only the data your product needs, provide the required AI and privacy notices, and verify authority before exporting or erasing end-user data. Where a workspace’s agreement turns it on, its Owner and Admins can read Learn lessons in the console, as far as its setting allows: the learner appears by number in place of a name, and who opened a lesson, and when, is recorded. Use by or for a school, college or university, use involving children and companion experiences require an agreement. Health use is unavailable under self-service."
     },
     {
      "id": "choose-where-content-is-stored",
@@ -412,6 +412,11 @@
    "lead": "",
    "intro": "",
    "sections": [
+    {
+     "id": "learn-runtime-2026-12-21-1",
+     "title": "Learn runtime 2026.12.21.1",
+     "markdown": "## Learn runtime 2026.12.21.1\n\nDecember 21, 2026 · update\n\nLearn speaks in one steady voice, keeps to the learner's task and brings them back after a detour, and answers who it is with your product's name. No contract change.\n\n[Set its name ](https://developers.foreverlearning.ai/docs/learn/#display-name)"
+    },
     {
      "id": "learn-runtime-2026-12-20-1",
      "title": "Learn runtime 2026.12.20.1",
